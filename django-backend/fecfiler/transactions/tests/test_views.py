@@ -32,6 +32,7 @@ from fecfiler.transactions.aggregation import (
     process_aggregation_by_payee_candidate,
 )
 from fecfiler.transactions.schedule_d.views import create_in_future_reports
+from fecfiler.web_services.summary.tasks import CalculationState
 import structlog
 
 logger = structlog.get_logger(__name__)
@@ -3286,3 +3287,28 @@ class TransactionViewsTestCase(FecfilerViewSetTest):
             test_ie_3._calendar_ytd_per_election_office,
             160,
         )
+
+    def test_delete_marks_report_dirty(self):
+        report = create_form3x(self.committee, "2026-01-01", "2026-02-01", {})
+        report.calculation_status = CalculationState.CALCULATING.value
+        report.save()
+        transaction = create_schedule_a(
+            "INDIVIDUAL_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2024-01-15",
+            "100.00",
+            report=report,
+        )
+
+        response = self.send_viewset_delete_request(
+            f"api/v1/transactions/{transaction.id}/",
+            TransactionViewSet,
+            "destroy",
+            pk=transaction.id,
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+        report.refresh_from_db()
+        self.assertEqual(report.calculation_status, None)
