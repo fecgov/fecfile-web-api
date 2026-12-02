@@ -179,3 +179,23 @@ class TransactionItemizationTestCase(TestCase):
         transaction.force_itemized = None
 
         self.assertTrue(calculate_itemization(transaction))
+
+    def test_partnership_ac_transfer_memos_use_200_threshold(self):
+        for txn_type in [
+            "PARTNERSHIP_AC_TRANSFER_MEMO",
+            "PARTNERSHIP_ATTRIBUTION_AC_TRANSFER_MEMO",
+        ]:
+            txn = create_schedule_a(
+                txn_type,
+                self.committee,
+                self.contact,
+                "2024-01-01",
+                "100.00",
+                itemized=False,
+            )
+            txn.force_itemized = None
+            txn.aggregate = Decimal("200.00")
+            self.assertFalse(calculate_itemization(txn))
+
+            txn.aggregate = Decimal("200.01")
+            self.assertTrue(calculate_itemization(txn))
