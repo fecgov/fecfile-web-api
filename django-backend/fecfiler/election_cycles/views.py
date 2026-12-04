@@ -7,11 +7,13 @@ from rest_framework.filters import OrderingFilter
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.status import HTTP_400_BAD_REQUEST
+from fecfiler.reports.form_3.serializers import Form3Serializer
 from fecfiler.reports.form_3.models import Form3
 from django.db.models import Exists, OuterRef, Q
 from django.utils.dateparse import parse_date
-from rest_framework.exceptions import ValidationError
+from fecfiler.reports.models import Report
 from datetime import timedelta
+from fecfiler.reports.report_code_label import report_code_label_mapping
 
 
 class ElectionCyclesListPagination(PageNumberPagination):
@@ -62,11 +64,11 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
         Expected query params:
         - start_date (YYYY-MM-DD)
         - end_date (YYYY-MM-DD)
-        - exclude_id (optional UUID string to exclude current item during updates)
+        - exclude_ids (optional comma-separated list of UUID strings to exclude current items during updates)
         """
         start_date = request.query_params.get("start_date")
         end_date = request.query_params.get("end_date")
-        exclude_id = request.query_params.get("exclude_id")
+        exclude_ids = request.query_params.get("exclude_ids")
 
         if not start_date or not end_date:
             return Response(
@@ -75,8 +77,8 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
             )
 
         queryset = self.get_queryset()
-        if exclude_id:
-            queryset = queryset.exclude(id=exclude_id)
+        if exclude_ids:
+            queryset = queryset.exclude(id__in=exclude_ids.split(","))
 
         overlapping_records = queryset.filter(
             start_date__lte=end_date, end_date__gte=start_date
@@ -166,10 +168,75 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
         response_data["next_election_cycle"] = self.get_serializer(next_cycle).data
         return Response(response_data)
 
-    def perform_destroy(self, instance):
-        if not instance.can_delete:
-            raise ValidationError(
-                "Cannot delete an election cycle associated with a Form 3.",
-                HTTP_400_BAD_REQUEST,
-            )
-        instance.delete()
+    @action(detail=False, methods=["post"], url_path="validate-report-coverage")
+    def validate_report_coverage(self, request):
+        proposed_cycles = request.data.get("cycles", [])
+        edited_ids = [cycle["id"] for cycle in proposed_cycles]
+        queryset = self.get_queryset()
+
+        election_cycles = list(queryset.values("id", "start_date", "end_date"))
+
+        # replace the start and end dates of the edited cycles with the proposed dates
+        proposed_by_id = {cycle["id"]: cycle for cycle in proposed_cycles}
+
+        for cycle in election_cycles:
+            proposed = proposed_by_id.get(str(cycle["id"]))
+            if proposed:
+                cycle["start_date"] = parse_date(proposed["start_date"])
+                cycle["end_date"] = parse_date(proposed["end_date"])
+
+        # Find reports associated with any of the edited cycles.
+        reports = Report.objects.filter(
+            Q(form_3__election_cycle_id__in=edited_ids)
+            | Q(form_3__next_election_cycle_id__in=edited_ids)
+        ).select_related("form_3")
+
+        invalid_reports = []
+        for report in reports:
+            if not is_coverage_valid(
+                report.coverage_from_date,
+                report.coverage_through_date,
+                election_cycles,
+            ):
+                invalid_reports.append(
+                    {
+                        "report_code": report.report_code,
+                        "report_code_label": report_code_label_mapping.get(
+                            report.report_code,
+                            report.report_code,
+                        ),
+                        "coverage_from_date": report.coverage_from_date,
+                        "coverage_through_date": report.coverage_through_date,
+                    }
+                )
+
+        return Response(
+            {
+                "valid": not invalid_reports,
+                "invalid_reports": invalid_reports,
+            }
+        )
+
+
+def is_coverage_valid(report_start, report_end, election_cycles):
+    cycles = sorted(
+        (
+            cycle["start_date"],
+            cycle["end_date"],
+        )
+        for cycle in election_cycles
+        if cycle["start_date"] <= report_end and cycle["end_date"] >= report_start
+    )
+
+    covered_through = report_start - timedelta(days=1)
+
+    for start_date, end_date in cycles:
+        if start_date > covered_through + timedelta(days=1):
+            return False
+
+        covered_through = max(covered_through, end_date)
+
+        if covered_through >= report_end:
+            return True
+
+    return False
