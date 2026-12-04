@@ -258,7 +258,7 @@ class CommitteeAccountsUtilsTest(TestCase):
             )
             self.assertEqual(committee_account_data.get("street_1"), "Committee Street 1")
             self.assertEqual(
-                committee_account_data.get("eligible_report_types"), ["F3", "F99"]
+                committee_account_data.get("eligible_report_types"), ["F3", "F6", "F99"]
             )
 
     def test_get_committee_account_data_from_test_PTY(self):  # noqa N802
@@ -332,18 +332,21 @@ class CommitteeAccountsUtilsTest(TestCase):
                 "committee_type_full": "House",
                 "designation": "A",
             }
-            test_candidate_office = 'test_candidate_office'
-            test_candidate_state = 'DC'
-            test_candidate_district = '2'
+            test_candidate_office = "test_candidate_office"
+            test_candidate_state = "DC"
+            test_candidate_district = "2"
             self.mock_requests_get(
                 mock_requests,
                 [
                     self.mock_response(200, production_committee_data),
-                    self.mock_response(200, {
-                        "office": test_candidate_office,
-                        "state": test_candidate_state,
-                        "district": test_candidate_district,
-                    }),
+                    self.mock_response(
+                        200,
+                        {
+                            "office": test_candidate_office,
+                            "state": test_candidate_state,
+                            "district": test_candidate_district,
+                        },
+                    ),
                 ],
             )
             committee_account_data = get_committee_account_data("C12345678")
@@ -388,7 +391,7 @@ class CommitteeAccountsUtilsTest(TestCase):
             patch("fecfiler.committee_accounts.utils.accounts.settings") as settings,
         ):
             settings.FLAG__COMMITTEE_DATA_SOURCE = "PRODUCTION"
-            test_election_state = 'DC'
+            test_election_state = "DC"
             production_committee_data = {
                 "committee_id": "C12345678",
                 "email": "email",
@@ -413,8 +416,7 @@ class CommitteeAccountsUtilsTest(TestCase):
             self.assertEqual(committee_account_data.get("isPTY"), True)
             self.assertEqual(committee_account_data.get("qualified"), False)
             self.assertEqual(
-                committee_account_data.get("candidate_state"),
-                test_election_state
+                committee_account_data.get("candidate_state"), test_election_state
             )
 
     def test_get_eligible_report_types_raw(self):
@@ -423,14 +425,14 @@ class CommitteeAccountsUtilsTest(TestCase):
             "candidate_office": "H",
         }
         eligible_types_A_H = get_eligible_report_types_raw(test_committee_data_A_H)
-        self.assertEqual(eligible_types_A_H, ["F3", "F99"])
+        self.assertEqual(eligible_types_A_H, ["F3", "F6", "F99"])
 
         test_committee_data_B_S = {
             "committee_type": "B",
             "candidate_office": "S",
         }
         eligible_types_B_S = get_eligible_report_types_raw(test_committee_data_B_S)
-        self.assertEqual(eligible_types_B_S, ["F3", "F99"])
+        self.assertEqual(eligible_types_B_S, ["F3", "F6", "F99"])
 
         test_committee_data_A_P = {
             "committee_type": "A",
@@ -469,14 +471,14 @@ class CommitteeAccountsUtilsTest(TestCase):
             "committee_type": "H",
         }
         eligible_types_AH = get_eligible_report_types_processed(test_committee_data_AH)
-        self.assertEqual(eligible_types_AH, ["F3", "F99"])
+        self.assertEqual(eligible_types_AH, ["F3", "F6", "F99"])
 
         test_committee_data_JS = {
             "designation": "J",
             "committee_type": "S",
         }
         eligible_types_JS = get_eligible_report_types_processed(test_committee_data_JS)
-        self.assertEqual(eligible_types_JS, ["F3", "F99"])
+        self.assertEqual(eligible_types_JS, ["F3", "F6", "F99"])
 
         test_committee_data_BN = {
             "designation": "B",
