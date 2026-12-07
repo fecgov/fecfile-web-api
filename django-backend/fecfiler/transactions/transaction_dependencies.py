@@ -69,16 +69,24 @@ def update_parent_purpose_description_for_partnership_attributions(parent: Trans
     when thier children are created or deleted."""
 
     if parent:
-        grandparent = parent.parent_transaction or {"transaction_type_identifier": None}
-        grandparent_dependencies = JF_TRANSFER_DEPENDENCIES.get(
-            getattr(grandparent, "transaction_type_identifier", None), {}
-        )
-        prefix = grandparent_dependencies.get("prefix", "")
-        committee_name = getattr(getattr(grandparent, "contact_1", None), "name", "")
+        if parent.transaction_type_identifier == "PARTNERSHIP_AC_TRANSFER_MEMO":
+            partnership_no_children_update = (
+                "Partnership attributions do not meet itemization threshold"
+            )
+            partnership_with_children_update = "See Partnership Attribution(s) below"
+        else:
+            grandparent = parent.parent_transaction or {
+                "transaction_type_identifier": None
+            }
+            grandparent_dependencies = JF_TRANSFER_DEPENDENCIES.get(
+                getattr(grandparent, "transaction_type_identifier", None), {}
+            )
+            prefix = grandparent_dependencies.get("prefix", "")
+            committee_name = getattr(getattr(grandparent, "contact_1", None), "name", "")
 
-        _, _, partnership_no_children_update, partnership_with_children_update = (
-            get_jf_transfer_descriptions(prefix, committee_name)
-        )
+            _, _, partnership_no_children_update, partnership_with_children_update = (
+                get_jf_transfer_descriptions(prefix, committee_name)
+            )
         ScheduleA.objects.filter(transaction__id=parent.id).update(
             contribution_purpose_descrip=Subquery(
                 ScheduleA.objects.filter(id=OuterRef("id"))
@@ -204,16 +212,27 @@ def get_jf_transfer_descriptions(memo_prefix: str, commmittee_name: str):
 def get_truncated_description(description: str, parenthetical: str):
     """Truncate the description to fit within the 100 character limit
     and append a parenthetical."""
-    if len(description + parenthetical) > 100:
+    if len(" ".join(filter(None, [description, parenthetical]))) > 100:
         description = description[: 96 - len(parenthetical)] + "..."
     return " ".join(filter(None, [description, parenthetical]))
 
 
-# Dictionary of joint fundraising transfer dependencies.
+# Dictionary of joint fundraising and authorized committee transfer dependencies.
 # Each key is a transaction type identifier that has dependent transactions.
 # The prefix is the same across all dependent transactions.
 # Specifies grandchildren because their description includes a parenthetical.
 JF_TRANSFER_DEPENDENCIES = {
+    "AUTHORIZED_COMMITTEE_TRANSFER": {
+        "prefix": "Authorized Committee Memo:",
+        "children": [
+            "INDIVIDUAL_AC_TRANSFER_MEMO",
+            "PAC_AC_TRANSFER_MEMO",
+            "PARTY_AC_TRANSFER_MEMO",
+            "TRIBAL_AC_TRANSFER_MEMO",
+            "UNREGISTERED_ORGANIZATION_AC_TRANSFER_MEMO",
+        ],
+        "grandchildren": ["PARTNERSHIP_ATTRIBUTION_AC_TRANSFER_MEMO"],
+    },
     "JOINT_FUNDRAISING_TRANSFER": {
         "prefix": "JF Memo:",
         "children": [
@@ -274,6 +293,7 @@ PARTNERSHIP_MEMOS = [
 # List of transaction types that are partnership attributions.
 PARTNERSHIP_ATTRIBUTIONS = [
     "PARTNERSHIP_ATTRIBUTION",
+    "PARTNERSHIP_ATTRIBUTION_AC_TRANSFER_MEMO",
     "PARTNERSHIP_ATTRIBUTION_JF_TRANSFER_MEMO",
     "PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_CONVENTION_JF_TRANSFER_MEMO",
     "PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_HEADQUARTERS_JF_TRANSFER_MEMO",
