@@ -14,7 +14,7 @@ Faker==37.6.0
 git+https://github.com/fecgov/fecfile-validate@e2b9250434235f697c8936896112f9f72ba0f9c5#egg=fecfile_validate&subdirectory=fecfile_validate_python
 github3.py==4.0.1
 GitPython==3.2.1
-gunicorn==23.0.0
+gunicorn==27.0.1
 invoke==2.2.0
 jwcrypto==1.6.1
 kombu==5.6.2
