@@ -320,6 +320,7 @@ class F3ReportSummaryTestCase(TestCase):
 
         self.assertEqual(summary_a["line_14"], Decimal("2125.79"))
         self.assertEqual(summary_a["line_7b"], Decimal("2125.79"))
+        self.assertEqual(summary_a["line_7c"], Decimal("-1525.79"))
         self.assertEqual(summary_a["line_15"], Decimal("1001.00"))
         self.assertEqual(summary_a["line_17"], Decimal("600.00"))
         self.assertEqual(summary_a["line_7a"], Decimal("600.00"))
@@ -330,6 +331,7 @@ class F3ReportSummaryTestCase(TestCase):
 
         self.assertEqual(summary_b["line_14"], Decimal("2225.79"))
         self.assertEqual(summary_b["line_7b"], Decimal("2225.79"))
+        self.assertEqual(summary_b["line_7c"], Decimal("-1500.29"))
         self.assertEqual(summary_b["line_15"], Decimal("1151.00"))
         self.assertEqual(summary_b["line_17"], Decimal("725.50"))
         self.assertEqual(summary_b["line_7a"], Decimal("725.50"))
@@ -391,11 +393,13 @@ class F3ReportSummaryTestCase(TestCase):
 
         self.assertEqual(summary_a["line_14"], Decimal("0"))
         self.assertEqual(summary_a["line_7b"], Decimal("0"))
+        self.assertEqual(summary_a["line_7c"], Decimal("0"))
         self.assertEqual(summary_a["line_15"], Decimal("0"))
         self.assertEqual(summary_a["line_17"], Decimal("0"))
         self.assertEqual(summary_a["line_7a"], Decimal("0"))
         self.assertEqual(summary_b["line_14"], Decimal("0"))
         self.assertEqual(summary_b["line_7b"], Decimal("0"))
+        self.assertEqual(summary_b["line_7c"], Decimal("0"))
         self.assertEqual(summary_b["line_15"], Decimal("0"))
         self.assertEqual(summary_b["line_17"], Decimal("0"))
         self.assertEqual(summary_b["line_7a"], Decimal("0"))
