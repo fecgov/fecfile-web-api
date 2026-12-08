@@ -148,13 +148,13 @@ class ElectionCyclesViewSetTestCase(TestCase):
         self.assertTrue(response.data["start_date"])
         self.assertTrue(response.data["end_date"])
 
-    def test_check_overlap_with_exclude_id(self):
+    def test_check_overlap_with_exclude_ids(self):
         response = self.client.get(
             "/api/v1/election-cycles/check-overlap/",
             {
                 "start_date": "2023-01-01",
                 "end_date": "2024-12-31",
-                "exclude_id": str(self.cycle_1.id),
+                "exclude_ids": str(self.cycle_1.id),
             },
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -461,3 +461,187 @@ class ElectionCyclesViewSetTestCase(TestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data, {"needs_cycle": True, "needs_next_cycle": False})
+
+    def test_multi_save_creates_new_cycle(self):
+        payload = [
+            {
+                "id": "temp-123",
+                **self.valid_payload,
+            }
+        ]
+
+        response = self.client.post(
+            "/api/v1/election-cycles/multi-save/",
+            data=payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(ElectionCycle.objects.count(), 2)
+
+        created_cycle = ElectionCycle.objects.get(
+            id=response.data[0]["id"],
+        )
+        self.assertEqual(created_cycle.committee_account, self.committee)
+        self.assertEqual(created_cycle.office, "Senate")
+        self.assertEqual(created_cycle.election_year, "2026")
+
+    def test_multi_save_updates_existing_cycle(self):
+        payload = [
+            {
+                "id": str(self.cycle_1.id),
+                **self.valid_payload,
+            }
+        ]
+
+        response = self.client.post(
+            "/api/v1/election-cycles/multi-save/",
+            data=payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(ElectionCycle.objects.count(), 1)
+
+        self.cycle_1.refresh_from_db()
+        self.assertEqual(self.cycle_1.office, "Senate")
+        self.assertEqual(self.cycle_1.election_year, "2026")
+        self.assertEqual(str(self.cycle_1.start_date), "2025-01-01")
+
+    def test_multi_save_creates_and_updates_cycles(self):
+        payload = [
+            {
+                "id": str(self.cycle_1.id),
+                **self.valid_payload,
+            },
+            {
+                "id": "temp-123",
+                "office": "House",
+                "election_type": "General",
+                "election_year": "2028",
+                "start_date": "2027-01-01",
+                "end_date": "2028-12-31",
+            },
+        ]
+
+        response = self.client.post(
+            "/api/v1/election-cycles/multi-save/",
+            data=payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 2)
+        self.assertEqual(ElectionCycle.objects.count(), 2)
+
+        self.cycle_1.refresh_from_db()
+        self.assertEqual(self.cycle_1.office, "Senate")
+
+        self.assertTrue(
+            ElectionCycle.objects.filter(
+                office="House",
+                election_year="2028",
+            ).exists()
+        )
+
+    def test_multi_save_rejects_empty_payload(self):
+        response = self.client.post(
+            "/api/v1/election-cycles/multi-save/",
+            data=[],
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_multi_save_rejects_non_list_payload(self):
+        response = self.client.post(
+            "/api/v1/election-cycles/multi-save/",
+            data={"id": "temp-123", **self.valid_payload},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_multi_save_rejects_missing_existing_id(self):
+        payload = [
+            {
+                **self.valid_payload,
+            }
+        ]
+
+        response = self.client.post(
+            "/api/v1/election-cycles/multi-save/",
+            data=payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_multi_save_rejects_duplicate_existing_ids(self):
+        payload = [
+            {
+                "id": str(self.cycle_1.id),
+                **self.valid_payload,
+            },
+            {
+                "id": str(self.cycle_1.id),
+                **self.valid_payload,
+            },
+        ]
+
+        response = self.client.post(
+            "/api/v1/election-cycles/multi-save/",
+            data=payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_multi_save_rejects_unknown_cycle_id(self):
+        payload = [
+            {
+                "id": "00000000-0000-0000-0000-000000000000",
+                **self.valid_payload,
+            }
+        ]
+
+        response = self.client.post(
+            "/api/v1/election-cycles/multi-save/",
+            data=payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_multi_save_rejects_other_committee_cycle(self):
+        other_committee = CommitteeAccount.objects.create(
+            committee_id="C00000001",
+        )
+        other_cycle = ElectionCycle.objects.create(
+            committee_account=other_committee,
+            office=ElectionCycle.Office.HOUSE,
+            election_type=ElectionCycle.ElectionType.GENERAL,
+            election_year="2024",
+            start_date="2023-01-01",
+            end_date="2024-12-31",
+        )
+
+        payload = [
+            {
+                "id": str(other_cycle.id),
+                **self.valid_payload,
+            }
+        ]
+
+        response = self.client.post(
+            "/api/v1/election-cycles/multi-save/",
+            data=payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        other_cycle.refresh_from_db()
+        self.assertEqual(other_cycle.office, "House")
