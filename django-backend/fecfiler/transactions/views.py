@@ -29,6 +29,7 @@ from fecfiler.transactions.utils_aggregation_prep import (
     calculate_effective_amount,
 )
 from fecfiler.transactions.aggregation import (
+    get_election_cycle_for_date,
     process_aggregation_for_entity_contact,
     process_aggregation_for_election,
 )
@@ -395,11 +396,41 @@ class TransactionViewSet(CommitteeOwnedViewMixin, ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        filters = Q(contact_1_id=contact_1_id)
+        committee_uuid = self.get_committee_uuid()
+        try:
+            target_date = datetime.fromisoformat(request.query_params["date"])
+        except (ValueError, TypeError):
+            return Response("Invalid date format", status=status.HTTP_400_BAD_REQUEST)
 
-        return self.find_and_process_previous(request, filters)
+        election_cycle = get_election_cycle_for_date(
+            committee_uuid,
+            target_date,
+        )
 
-    def find_and_process_previous(self, request, extra_filters):
+        if not election_cycle:
+            return Response(
+                {
+                    "aggregate": 0,
+                    "calendar_ytd_per_election_office": 0,
+                    "aggregate_general_elec_expended": 0,
+                    "entity_election_cycle_to_date": 0,
+                    "message": "No election cycles found.",
+                },
+            )
+
+        filters = Q(
+            contact_1_id=contact_1_id,
+            date__gte=election_cycle.start_date,
+            date__lte=election_cycle.end_date,
+        )
+
+        return self.find_and_process_previous(
+            request, filters, start_of_year_filter=False
+        )
+
+    def find_and_process_previous(
+        self, request, extra_filters, start_of_year_filter=True
+    ):
         transaction_id = request.query_params.get("transaction_id")
         committee_uuid = self.get_committee_uuid()
 
@@ -428,8 +459,10 @@ class TransactionViewSet(CommitteeOwnedViewMixin, ModelViewSet):
         qs = Transaction.objects.get_previous_queryset().filter(
             committee_account_id=committee_uuid,
             aggregation_group=aggregation_group,
-            date__gte=start_of_year,
         )
+
+        if start_of_year_filter:
+            qs = qs.filter(date__gte=start_of_year)
 
         if transaction_id:
             qs = qs.exclude(id=transaction_id)
