@@ -373,10 +373,10 @@ def update_election_cycle_aggregates_for_transaction(
     if election_cycle:
         return process_aggregation_for_entity_election_cycle(
             transaction.committee_account_id,
-            transaction.aggregation_group,
-            transaction.contact_1_id,
             election_cycle.start_date,
             election_cycle.end_date,
+            transaction.aggregation_group,
+            transaction.contact_1_id,
         )
 
 
@@ -433,10 +433,10 @@ def get_election_cycle_for_date(committee_account_id, date):
 # We don't need to re-aggregate transactions before that date
 def process_aggregation_for_entity_election_cycle(
     committee_account_id,
-    aggregation_group,
-    contact_1_id,
     election_cycle_start_date,
     election_cycle_end_date,
+    aggregation_group=None,
+    contact_1_id=None,
 ):
     entity_election_cycle_to_date_subquery = Coalesce(
         Subquery(
@@ -446,8 +446,8 @@ def process_aggregation_for_entity_election_cycle(
                     | Q(created__lte=OuterRef("created"))
                 ),
                 committee_account_id=committee_account_id,
-                aggregation_group=aggregation_group,
-                contact_1_id=contact_1_id,
+                aggregation_group=OuterRef("transaction_aggregation_group"),
+                contact_1_id=OuterRef("transaction_contact_1_id"),
                 date__gte=election_cycle_start_date,
                 date__lte=Least(election_cycle_end_date, OuterRef("transaction_date")),
             )
@@ -459,19 +459,28 @@ def process_aggregation_for_entity_election_cycle(
         Decimal(0),
     )
 
-    Transaction.objects.filter(
+    qs = Transaction.objects.filter(
         committee_account_id=committee_account_id,
         aggregation_group=aggregation_group,
         contact_1_id=contact_1_id,
         date__gte=election_cycle_start_date,
         date__lte=election_cycle_end_date,
-    ).annotate(
+    )
+    if aggregation_group is not None:
+        qs = qs.filter(aggregation_group=aggregation_group)
+    if contact_1_id is not None:
+        qs = qs.filter(contact_1_id=contact_1_id)
+    qs.annotate(
+        transaction_aggregation_group=Subquery(
+            Transaction.objects.filter(id=OuterRef("id")).values("aggregation_group")[:1]
+        ),
+        transaction_contact_1_id=Subquery(
+            Transaction.objects.filter(id=OuterRef("id")).values("contact_1_id")[:1]
+        ),
         transaction_date=Subquery(
             Transaction.objects.filter(id=OuterRef("id")).values("date")[:1]
-        )
-    ).update(
-        entity_election_cycle_to_date=entity_election_cycle_to_date_subquery
-    )
+        ),
+    ).update(entity_election_cycle_to_date=entity_election_cycle_to_date_subquery)
 
 
 def reaggregate_after_report_deletion(report):
