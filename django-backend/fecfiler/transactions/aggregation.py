@@ -461,8 +461,6 @@ def process_aggregation_for_entity_election_cycle(
 
     qs = Transaction.objects.filter(
         committee_account_id=committee_account_id,
-        aggregation_group=aggregation_group,
-        contact_1_id=contact_1_id,
         date__gte=election_cycle_start_date,
         date__lte=election_cycle_end_date,
     )

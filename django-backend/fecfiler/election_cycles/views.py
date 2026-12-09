@@ -65,17 +65,39 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
 
     def update(self, request, pk=None):
         with db_transaction.atomic():
+            instance = self.get_object()
+            original_start_date = instance.start_date
+            original_end_date = instance.end_date
             response = super(ModelViewSet, self).update(request, pk)
-            self.update_election_cycle_aggregates()
+            instance.refresh_from_db()
+            if (
+                str(instance.start_date) != original_start_date
+                or str(instance.end_date) != original_end_date
+            ):
+                print(
+                    "============================ 1 "
+                    + str(original_start_date)
+                    + " "
+                    + str(original_end_date)
+                )
+                self.update_election_cycle_aggregates(
+                    original_start_date, original_end_date
+                )
+            print(
+                "============================ 2 "
+                + str(instance.start_date)
+                + " "
+                + str(instance.end_date)
+            )
+            self.update_election_cycle_aggregates(instance.start_date, instance.end_date)
         return response
 
-    def update_election_cycle_aggregates(self):
+    def update_election_cycle_aggregates(self, start_date, end_date):
         committee_uuid = self.get_committee_uuid()
-        instance = self.get_object()
         process_aggregation_for_entity_election_cycle(
             committee_uuid,
-            instance.start_date,
-            instance.end_date,
+            start_date,
+            end_date,
         )
 
     @action(detail=False, methods=["get"], url_path="check-overlap")
