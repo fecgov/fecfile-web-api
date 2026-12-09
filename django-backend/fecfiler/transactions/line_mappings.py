@@ -14,10 +14,10 @@ LINE_MAPPINGS_BY_FORM_AND_LINE = {
         "IN_KIND_RECEIPT_FROM_UNREGISTERED_ORGANIZATION",
     ],
     ("form_3_id", "SA11B"): [
-		"PARTY_RECEIPT",
-		"PARTY_RETURN",
+        "PARTY_RECEIPT",
+        "PARTY_RETURN",
         "PARTY_IN_KIND_RECEIPT",
-	],
+    ],
     ("form_3_id", "SA11C"): [
         "PAC_RECEIPT",
         "PAC_RETURN",
