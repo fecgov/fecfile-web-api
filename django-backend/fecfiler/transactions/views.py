@@ -636,7 +636,7 @@ class TransactionViewSet(CommitteeOwnedViewMixin, ModelViewSet):
 
         transaction_instance = transaction_serializer.save(**save_kwargs)
         update_election_cycle_aggregates_on_transaction_save_if_needed(
-            transaction_instance, **save_kwargs
+            transaction_instance, old_snapshot, **save_kwargs
         )
 
         # Link the transaction to all the reports it references in report_ids
@@ -838,7 +838,7 @@ def delete_carried_forward_debts_if_needed(transaction: Transaction, committee_i
 
 
 def update_election_cycle_aggregates_on_transaction_save_if_needed(
-    transaction: Transaction, **kwargs
+    transaction: Transaction, old_snapshot, **kwargs
 ):
     schedule = transaction.get_schedule_name()
     if schedule in [Schedule.A, Schedule.B, "A", "B"]:
@@ -847,10 +847,6 @@ def update_election_cycle_aggregates_on_transaction_save_if_needed(
         is_internal_update = update_fields is not None
         skip_aggregation = getattr(transaction, "_skip_aggregation", False)
         if not is_internal_update and not skip_aggregation:
-            passed_old_snapshot = getattr(transaction, "_passed_old_snapshot", None)
-            old_snapshot = transaction.get_old_snapshot(
-                schedule, is_internal_update, passed_old_snapshot
-            )
             if ENABLE_FORM_3:
                 update_election_cycle_aggregates_for_transaction(
                     transaction, old_snapshot
