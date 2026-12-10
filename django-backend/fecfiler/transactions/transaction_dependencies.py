@@ -6,6 +6,18 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 
+def is_form_3_transaction(transaction: Transaction) -> bool:
+    """Return True if the transaction (or its parent) is linked to a Form 3 report."""
+    if transaction.reports.filter(form_3__isnull=False).exists():
+        return True
+    if (
+        transaction.parent_transaction
+        and transaction.parent_transaction.reports.filter(form_3__isnull=False).exists()
+    ):
+        return True
+    return False
+
+
 def update_dependent_children(transaction: Transaction):
     """Joint Fundraising Transfer committee names must be updated
     in the contribution_purpose_descrip field of dependent transactions."""
@@ -14,6 +26,11 @@ def update_dependent_children(transaction: Transaction):
 
         """Identify the transaction types to update"""
         children = dependencies["children"]
+        if (
+            transaction.transaction_type_identifier == "JOINT_FUNDRAISING_TRANSFER"
+            and is_form_3_transaction(transaction)
+        ):
+            children = [c for c in children if c != "PARTNERSHIP_JF_TRANSFER_MEMO"]
         grandchildren = dependencies["grandchildren"]
 
         """Establish the queryset with all dependent transactions"""
@@ -72,6 +89,14 @@ def update_parent_purpose_description_for_partnership_attributions(parent: Trans
         if parent.transaction_type_identifier == "PARTNERSHIP_AC_TRANSFER_MEMO":
             partnership_no_children_update = (
                 "Partnership attributions do not meet itemization threshold"
+            )
+            partnership_with_children_update = "See Partnership Attribution(s) below"
+        elif (
+            parent.transaction_type_identifier == "PARTNERSHIP_JF_TRANSFER_MEMO"
+            and is_form_3_transaction(parent)
+        ):
+            partnership_no_children_update = (
+                "Partnership attributions do not meet itemization threshold."
             )
             partnership_with_children_update = "See Partnership Attribution(s) below"
         else:

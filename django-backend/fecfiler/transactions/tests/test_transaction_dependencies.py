@@ -361,3 +361,98 @@ class TransactionDependenciesTestCase(TestCase):
             partnership_memo.schedule_a.contribution_purpose_descrip,
             "Partnership attributions do not meet itemization threshold",
         )
+
+    def test_f3_jf_partnership_memo_purpose_description_cascade(self):
+        """Form 3 Tier 2 PARTNERSHIP_JF_TRANSFER_MEMO has no JF Memo prefix,
+        while Tier 3 PARTNERSHIP_ATTRIBUTION_JF_TRANSFER_MEMO keeps the JF Memo prefix."""
+        from fecfiler.reports.tests.utils import create_form3
+
+        report = create_form3(self.committee, "2024-01-01", "2024-03-31")
+
+        jf_transfer = create_schedule_a(
+            "JOINT_FUNDRAISING_TRANSFER",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            5000,
+        )
+        jf_transfer.set_reports([report.id])
+
+        partnership_memo = create_schedule_a(
+            "PARTNERSHIP_JF_TRANSFER_MEMO",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            500,
+        )
+        partnership_memo.schedule_a.contribution_purpose_descrip = (
+            "Partnership attributions do not meet itemization threshold."
+        )
+        partnership_memo.schedule_a.save()
+        partnership_memo.parent_transaction = jf_transfer
+        partnership_memo.save()
+        partnership_memo.set_reports([report.id])
+
+        # Tier 1 update should NOT add a prefix to Form 3 tier 2 partnership memo
+        update_dependent_children(jf_transfer)
+        partnership_memo.refresh_from_db()
+        self.assertEqual(
+            partnership_memo.schedule_a.contribution_purpose_descrip,
+            "Partnership attributions do not meet itemization threshold.",
+        )
+
+        # Add unitemized attribution child -> tier 2 still says does not meet threshold
+        attribution_memo = create_schedule_a(
+            "PARTNERSHIP_ATTRIBUTION_JF_TRANSFER_MEMO",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+            itemized=False,
+        )
+        attribution_memo.parent_transaction = partnership_memo
+        attribution_memo.save()
+        attribution_memo.set_reports([report.id])
+
+        update_dependent_parent_purpose_description_if_needed(attribution_memo)
+        partnership_memo.refresh_from_db()
+        self.assertEqual(
+            partnership_memo.schedule_a.contribution_purpose_descrip,
+            "Partnership attributions do not meet itemization threshold.",
+        )
+
+        # Itemize attr child -> tier 2 updates to "See Partnership Attribution(s) below"
+        attribution_memo.force_itemized = True
+        attribution_memo.itemized = True
+        attribution_memo.save()
+        update_dependent_parent_purpose_description_if_needed(attribution_memo)
+        partnership_memo.refresh_from_db()
+        self.assertEqual(
+            partnership_memo.schedule_a.contribution_purpose_descrip,
+            "See Partnership Attribution(s) below",
+        )
+
+        # Update tier 1 committee name -> cascades to tier 3, leaves tier 2 unchanged
+        self.parent_contact.name = "Short Cmte"
+        self.parent_contact.save()
+        jf_transfer.refresh_from_db()
+        update_dependent_children(jf_transfer)
+        partnership_memo.refresh_from_db()
+        attribution_memo.refresh_from_db()
+        self.assertEqual(
+            partnership_memo.schedule_a.contribution_purpose_descrip,
+            "See Partnership Attribution(s) below",
+        )
+        self.assertEqual(
+            attribution_memo.schedule_a.contribution_purpose_descrip,
+            "JF Memo: Short Cmte (Partnership Attribution)",
+        )
+
+        # Delete attribution child -> tier 2 reverts to threshold message
+        attribution_memo.delete()
+        update_dependent_parent_purpose_description_if_needed(attribution_memo)
+        partnership_memo.refresh_from_db()
+        self.assertEqual(
+            partnership_memo.schedule_a.contribution_purpose_descrip,
+            "Partnership attributions do not meet itemization threshold.",
+        )
