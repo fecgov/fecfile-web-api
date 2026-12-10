@@ -15,7 +15,7 @@ from django.db import transaction as db_transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils.dateparse import parse_date
 from rest_framework.exceptions import ValidationError
-from datetime import timedelta
+from datetime import timedelta, datetime
 
 
 class ElectionCyclesListPagination(PageNumberPagination):
@@ -60,23 +60,16 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
     def create(self, request):
         with db_transaction.atomic():
             response = super(ModelViewSet, self).create(request)
-            self.update_election_cycle_aggregates()
+            start_date = datetime.fromisoformat(response.data.get("start_date"))
+            end_date = datetime.fromisoformat(response.data.get("end_date"))
+            self.update_election_cycle_aggregates(start_date, end_date)
         return response
 
     def update(self, request, pk=None):
         with db_transaction.atomic():
             instance = self.get_object()
-            original_start_date = instance.start_date
-            original_end_date = instance.end_date
             response = super(ModelViewSet, self).update(request, pk)
             instance.refresh_from_db()
-            if (
-                str(instance.start_date) != original_start_date
-                or str(instance.end_date) != original_end_date
-            ):
-                self.update_election_cycle_aggregates(
-                    original_start_date, original_end_date
-                )
             self.update_election_cycle_aggregates(instance.start_date, instance.end_date)
         return response
 
