@@ -421,7 +421,7 @@ class TransactionDependenciesTestCase(TestCase):
             "Partnership attributions do not meet itemization threshold.",
         )
 
-        # Itemize attribution child -> tier 2 updates to "See Partnership Attribution(s) below"
+        # Itemize attr child -> tier 2 updates to "See Partnership Attribution(s) below"
         attribution_memo.force_itemized = True
         attribution_memo.itemized = True
         attribution_memo.save()
