@@ -315,6 +315,7 @@ class TransactionSerializer(
         schedule_a = representation.pop("schedule_a")
         if not schedule_a:
             return
+        representation["contribution_aggregate"] = representation.get("aggregate")
         add_schedule_a_contact_fields(instance, representation)
 
         # For REATTRIBUTED transactions, calculate the amount that has
@@ -339,7 +340,7 @@ class TransactionSerializer(
         if not schedule_b:
             return
         add_schedule_b_contact_fields(instance, representation)
-
+        representation["aggregate_amount"] = representation.get("aggregate")
         # For REDESIGNATED transactions, calculate the amount that has
         # been redesignated for the transaction
         if instance.schedule_b.reattribution_redesignation_tag == REDESIGNATED:
