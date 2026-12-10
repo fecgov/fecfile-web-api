@@ -414,10 +414,10 @@ def reaggregate_old_election_cycle_if_needed(transaction, old_snapshot):
     if old_election_cycle:
         process_aggregation_for_entity_election_cycle(
             transaction.committee_account_id,
-            transaction.aggregation_group,
-            old_entity_id,
             old_election_cycle.start_date,
             old_election_cycle.end_date,
+            transaction.aggregation_group,
+            old_entity_id,
         )
 
 
