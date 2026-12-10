@@ -74,21 +74,9 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
                 str(instance.start_date) != original_start_date
                 or str(instance.end_date) != original_end_date
             ):
-                print(
-                    "============================ 1 "
-                    + str(original_start_date)
-                    + " "
-                    + str(original_end_date)
-                )
                 self.update_election_cycle_aggregates(
                     original_start_date, original_end_date
                 )
-            print(
-                "============================ 2 "
-                + str(instance.start_date)
-                + " "
-                + str(instance.end_date)
-            )
             self.update_election_cycle_aggregates(instance.start_date, instance.end_date)
         return response
 
