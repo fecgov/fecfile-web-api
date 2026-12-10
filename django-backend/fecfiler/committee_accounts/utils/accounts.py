@@ -210,12 +210,12 @@ def get_eligible_report_types_processed(committee_data: dict):
         return fallback_reports
 
     eligible_reports_dict = {
-        "AH": ["F3", "F99"],
-        "AS": ["F3", "F99"],
-        "PH": ["F3", "F99"],
-        "PS": ["F3", "F99"],
-        "JH": ["F3", "F99"],
-        "JS": ["F3", "F99"],
+        "AH": ["F3", "F6", "F99"],
+        "AS": ["F3", "F6", "F99"],
+        "PH": ["F3", "F6", "F99"],
+        "PS": ["F3", "F6", "F99"],
+        "JH": ["F3", "F6", "F99"],
+        "JS": ["F3", "F6", "F99"],
         "BN": ["F3X", "F24", "F1M", "F99"],
         "BO": ["F3X", "F24", "F1M", "F99"],
         "BQ": ["F3X", "F24", "F1M", "F99"],
@@ -330,7 +330,7 @@ def get_eligible_report_types_raw(committee_data: dict):
                 logger.error("candidate_office not found in raw committee data")
 
             if candidate_office in ["H", "S"]:
-                return ["F3", "F99"]
+                return ["F3", "F6", "F99"]
             else:
                 return ["F99"]
 
