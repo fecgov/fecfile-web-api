@@ -67,6 +67,7 @@ LINE_MAPPINGS_BY_FORM_AND_LINE = {
         "PAC_IN_KIND_OUT",
         "PARTY_IN_KIND_OUT",
     ],
+    ("form_3_id", "SB18"): ["TRANSFER_TO_OTHER_AUTHORIZED_COMMITTEES"],
     ("form_3_id", "SB21"): [
         "OTHER_DISBURSEMENT",
         "OTHER_DISBURSEMENT_VOID",
