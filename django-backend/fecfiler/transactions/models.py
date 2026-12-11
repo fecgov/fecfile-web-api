@@ -28,7 +28,6 @@ from fecfiler.transactions.schedule_e.models import ScheduleE
 from fecfiler.transactions.schedule_f.models import ScheduleF
 from fecfiler.contacts.models import Contact
 from fecfiler.transactions.line_mappings import LINE_MAPPINGS_BY_FORM_AND_LINE
-from fecfiler.settings import ENABLE_FORM_3
 
 import uuid
 import structlog
@@ -288,7 +287,7 @@ class Transaction(SoftDeleteModel, CommitteeOwnedModel):
         }
         return related_map.get(schedule, [])
 
-    def _get_old_snapshot(self, schedule, is_internal_update, passed_old_snapshot):
+    def get_old_snapshot(self, schedule, is_internal_update, passed_old_snapshot):
         # Use passed_old_snapshot if available, otherwise query DB
         if passed_old_snapshot is not None:
             return passed_old_snapshot
@@ -323,7 +322,6 @@ class Transaction(SoftDeleteModel, CommitteeOwnedModel):
         from fecfiler.transactions.aggregation import (
             process_aggregation_for_entity_contact,
             process_aggregation_for_election,
-            update_election_cycle_aggregates_for_transaction,
         )
 
         # Handle Schedule A/B (entity aggregation)
@@ -346,10 +344,6 @@ class Transaction(SoftDeleteModel, CommitteeOwnedModel):
                 self.contact_1_id,
                 earliest_date,
             )
-
-            # Always recalculate election cycle aggregates for this transaction
-            if ENABLE_FORM_3:
-                update_election_cycle_aggregates_for_transaction(self, old_snapshot)
 
             # If contact changed (update only), recalculate old contact's chain
             if old_snapshot and old_snapshot.get("contact_1_id"):
@@ -467,7 +461,7 @@ class Transaction(SoftDeleteModel, CommitteeOwnedModel):
         # Use passed_old_snapshot if available (for Schedule F), otherwise query DB
         schedule = self.get_schedule_name()
         is_create = self.pk is None
-        old_snapshot = self._get_old_snapshot(
+        old_snapshot = self.get_old_snapshot(
             schedule, is_internal_update, passed_old_snapshot
         )
 
@@ -549,7 +543,6 @@ class Transaction(SoftDeleteModel, CommitteeOwnedModel):
                 from fecfiler.transactions.aggregation import (
                     process_aggregation_for_entity_contact,
                     process_aggregation_for_election,
-                    update_election_cycle_aggregates_for_transaction,
                 )
 
                 if schedule in [Schedule.A, Schedule.B, "A", "B"]:
@@ -562,9 +555,6 @@ class Transaction(SoftDeleteModel, CommitteeOwnedModel):
                             self.contact_1_id,
                             current_date,
                         )
-                    # Recalculate election cycle aggregation after deletion
-                    if ENABLE_FORM_3:
-                        update_election_cycle_aggregates_for_transaction(self)
                 elif schedule in [Schedule.E, "E"]:
                     # Recalculate election aggregation chain after deletion
                     current_date = self.get_date()

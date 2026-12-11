@@ -4,10 +4,13 @@ from rest_framework.request import HttpRequest, Request
 from fecfiler.user.models import User
 from fecfiler.reports.models import Report
 import json
+from datetime import date
 from copy import deepcopy
 from fecfiler.transactions.views import TransactionViewSet, TransactionOrderingFilter
 from fecfiler.transactions.models import Transaction
 from fecfiler.committee_accounts.models import CommitteeAccount
+from fecfiler.contacts.models import Contact, ContactType
+from fecfiler.election_cycles.models import ElectionCycle
 from fecfiler.reports.tests.utils import create_form3x
 from fecfiler.transactions.utils_aggregation_service import calculate_loan_payment_to_date
 from fecfiler.contacts.tests.utils import (
@@ -165,6 +168,59 @@ class TransactionViewsTestCase(FecfilerViewSetTest):
         self.transaction_serializer = TransactionSerializer(
             context={"request": self.mock_request},
         )
+
+        self.election_cycle_aggregate_test_committee_1 = CommitteeAccount.objects.create(
+            committee_id="C00000005"
+        )
+        self.election_cycle_aggregate_test_contact_1 = Contact.objects.create(
+            type=ContactType.INDIVIDUAL,
+            last_name="test_last_name",
+            first_name="test_first_name",
+            committee_account_id=self.election_cycle_aggregate_test_committee_1.id,
+        )
+        self.election_cycle_aggregate_ind_receipt_payload = {
+            "form_type": "SA11AI",
+            "transaction_type_identifier": "INDIVIDUAL_RECEIPT",
+            "aggregation_group": "GENERAL",
+            "schema_name": "INDIVIDUAL_RECEIPT",
+            "fields_to_validate": [
+                "form_type",
+                "transaction_type_identifier",
+                "entity_type",
+                "contributor_last_name",
+                "contributor_first_name",
+                "contributor_middle_name",
+                "contributor_prefix",
+                "contributor_suffix",
+                "contributor_street_1",
+                "contributor_street_2",
+                "contributor_city",
+                "contributor_state",
+                "contributor_zip",
+                "contribution_date",
+                "contribution_amount",
+                "contribution_aggregate",
+                "aggregation_group",
+                "contribution_purpose_descrip",
+                "contributor_employer",
+                "contributor_occupation",
+                "memo_code",
+                "memo_text_description",
+            ],
+            "children": [],
+            "contact_1_id": self.election_cycle_aggregate_test_contact_1.id,
+            "entity_type": "IND",
+            "contributor_last_name": "test_ln1",
+            "contributor_first_name": "test_fn1",
+            "contributor_street_1": "test_sa1",
+            "contributor_city": "test_c1",
+            "contributor_state": "AL",
+            "contributor_zip": "12345",
+            "contribution_purpose_descrip": "test_description",
+            "contributor_employer": "test_e1",
+            "contributor_occupation": "test_o1",
+            "schedule_id": "A",
+        }
 
     def create_trans_from_data(self, receipt_data):
         create_schedule_a(
@@ -3312,3 +3368,542 @@ class TransactionViewsTestCase(FecfilerViewSetTest):
 
         report.refresh_from_db()
         self.assertEqual(report.calculation_status, None)
+
+    def test_process_aggregation_for_entity_election_cycle(self):
+        # Election cycle 1
+        test_election_cycle_1_start_date = "2023-02-01"
+        test_election_cycle_1_end_date = "2024-12-31"
+        ElectionCycle.objects.create(
+            committee_account=self.election_cycle_aggregate_test_committee_1,
+            office=ElectionCycle.Office.SENATE,
+            election_type=ElectionCycle.ElectionType.GENERAL,
+            election_year="2026",
+            start_date=date.fromisoformat(test_election_cycle_1_start_date),
+            end_date=date.fromisoformat(test_election_cycle_1_end_date),
+        )
+
+        # Election cycle 2
+        test_election_cycle_2_start_date = "2025-02-01"
+        test_election_cycle_2_end_date = "2026-12-31"
+        ElectionCycle.objects.create(
+            committee_account=self.election_cycle_aggregate_test_committee_1,
+            office=ElectionCycle.Office.SENATE,
+            election_type=ElectionCycle.ElectionType.GENERAL,
+            election_year="2026",
+            start_date=date.fromisoformat(test_election_cycle_2_start_date),
+            end_date=date.fromisoformat(test_election_cycle_2_end_date),
+        )
+
+        # Create transactions and verify election cycle aggregates
+
+        # ======== CREATE TRANSACTION OUTSIDE ELECTION CYCLE ========
+
+        # Transaction 0 (outside all election cycles)
+        payload = deepcopy(self.election_cycle_aggregate_ind_receipt_payload)
+        payload["contribution_date"] = "2023-01-01"
+        payload["contribution_amount"] = "500.00"
+        response = self.send_viewset_post_request(
+            "/api/v1/transactions/",
+            payload,
+            TransactionViewSet,
+            "create",
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_0 = Transaction.objects.get(pk=response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            test_transaction_0.entity_election_cycle_to_date,
+            None,
+        )
+
+        # ======== CREATE ELECTION CYCLE 1 TRANSACTIONS ========
+
+        # Transaction 1 (inside election cycle 1)
+        payload["contribution_date"] = "2023-02-01"
+        payload["contribution_amount"] = "100.00"
+        response = self.send_viewset_post_request(
+            "/api/v1/transactions/",
+            payload,
+            TransactionViewSet,
+            "create",
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_1 = Transaction.objects.get(pk=response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            test_transaction_1.entity_election_cycle_to_date,
+            Decimal("100.00"),
+        )
+
+        # Transaction 2 (inside election cycle 1)
+        payload["contribution_date"] = "2023-02-05"
+        payload["contribution_amount"] = "50.00"
+        response = self.send_viewset_post_request(
+            "/api/v1/transactions/",
+            payload,
+            TransactionViewSet,
+            "create",
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_2 = Transaction.objects.get(pk=response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            test_transaction_2.entity_election_cycle_to_date,
+            Decimal("150.00"),
+        )
+
+        # Transaction 3 (inside election cycle 1)
+        payload["contribution_date"] = "2023-02-10"
+        payload["contribution_amount"] = "25.00"
+        response = self.send_viewset_post_request(
+            "/api/v1/transactions/",
+            payload,
+            TransactionViewSet,
+            "create",
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_3 = Transaction.objects.get(pk=response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            test_transaction_3.entity_election_cycle_to_date,
+            Decimal("175.00"),
+        )
+
+        # ======== CREATE ELECTION CYCLE 2 TRANSACTIONS ========
+
+        # Transaction 4 (inside election cycle 2)
+        payload["contribution_date"] = "2025-02-01"
+        payload["contribution_amount"] = "500.00"
+        response = self.send_viewset_post_request(
+            "/api/v1/transactions/",
+            payload,
+            TransactionViewSet,
+            "create",
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_4 = Transaction.objects.get(pk=response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            test_transaction_4.entity_election_cycle_to_date,
+            Decimal("500.00"),
+        )
+
+        # Transaction 5 (inside election cycle 2)
+        payload["contribution_date"] = "2025-02-05"
+        payload["contribution_amount"] = "400.00"
+        response = self.send_viewset_post_request(
+            "/api/v1/transactions/",
+            payload,
+            TransactionViewSet,
+            "create",
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_5 = Transaction.objects.get(pk=response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            test_transaction_5.entity_election_cycle_to_date,
+            Decimal("900.00"),
+        )
+
+        # Transaction 6 (inside election cycle 2)
+        payload["contribution_date"] = "2025-02-10"
+        payload["contribution_amount"] = "300.00"
+        response = self.send_viewset_post_request(
+            "/api/v1/transactions/",
+            payload,
+            TransactionViewSet,
+            "create",
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_6 = Transaction.objects.get(pk=response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            test_transaction_6.entity_election_cycle_to_date,
+            Decimal("1200.00"),
+        )
+
+        # ======== ADD ELECTION CYCLE 1 TRANSACTION ========
+        self.assertEqual(
+            test_transaction_0.entity_election_cycle_to_date,
+            None,
+        )
+        self.assertEqual(
+            test_transaction_1.entity_election_cycle_to_date,
+            Decimal("100.00"),
+        )
+        self.assertEqual(
+            test_transaction_2.entity_election_cycle_to_date,
+            Decimal("150.00"),
+        )
+        self.assertEqual(
+            test_transaction_3.entity_election_cycle_to_date,
+            Decimal("175.00"),
+        )
+        # Transaction 1a (inside election cycle 1)
+        payload["contribution_date"] = "2023-02-02"
+        payload["contribution_amount"] = "10.00"
+        response = self.send_viewset_post_request(
+            "/api/v1/transactions/",
+            payload,
+            TransactionViewSet,
+            "create",
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_1a = Transaction.objects.get(pk=response.data)
+        self.assertEqual(response.status_code, 200)
+        test_transaction_1.refresh_from_db()
+        test_transaction_1a.refresh_from_db()
+        test_transaction_2.refresh_from_db()
+        test_transaction_3.refresh_from_db()
+        self.assertEqual(
+            test_transaction_0.entity_election_cycle_to_date,
+            None,
+        )
+        self.assertEqual(
+            test_transaction_1.entity_election_cycle_to_date,
+            Decimal("100.00"),
+        )
+        self.assertEqual(
+            test_transaction_1a.entity_election_cycle_to_date,
+            Decimal("110.00"),
+        )
+        self.assertEqual(
+            test_transaction_2.entity_election_cycle_to_date,
+            Decimal("160.00"),
+        )
+        self.assertEqual(
+            test_transaction_3.entity_election_cycle_to_date,
+            Decimal("185.00"),
+        )
+
+        # ======== ADD ELECTION CYCLE 2 TRANSACTION ========
+        self.assertEqual(
+            test_transaction_4.entity_election_cycle_to_date,
+            Decimal("500.00"),
+        )
+        self.assertEqual(
+            test_transaction_5.entity_election_cycle_to_date,
+            Decimal("900.00"),
+        )
+        self.assertEqual(
+            test_transaction_6.entity_election_cycle_to_date,
+            Decimal("1200.00"),
+        )
+        # Transaction 4a (inside election cycle 2)
+        payload["contribution_date"] = "2025-02-02"
+        payload["contribution_amount"] = "75.00"
+        response = self.send_viewset_post_request(
+            "/api/v1/transactions/",
+            payload,
+            TransactionViewSet,
+            "create",
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_4a = Transaction.objects.get(pk=response.data)
+        self.assertEqual(response.status_code, 200)
+        test_transaction_4.refresh_from_db()
+        test_transaction_4a.refresh_from_db()
+        test_transaction_5.refresh_from_db()
+        test_transaction_6.refresh_from_db()
+        self.assertEqual(
+            test_transaction_4.entity_election_cycle_to_date,
+            Decimal("500.00"),
+        )
+        self.assertEqual(
+            test_transaction_4a.entity_election_cycle_to_date,
+            Decimal("575.00"),
+        )
+        self.assertEqual(
+            test_transaction_5.entity_election_cycle_to_date,
+            Decimal("975.00"),
+        )
+        self.assertEqual(
+            test_transaction_6.entity_election_cycle_to_date,
+            Decimal("1275.00"),
+        )
+
+        # ======== UPDATE ELECTION CYCLE 1 TRANSACTION ========
+        self.assertEqual(
+            test_transaction_1.entity_election_cycle_to_date,
+            Decimal("100.00"),
+        )
+        self.assertEqual(
+            test_transaction_1a.entity_election_cycle_to_date,
+            Decimal("110.00"),
+        )
+        self.assertEqual(
+            test_transaction_2.entity_election_cycle_to_date,
+            Decimal("160.00"),
+        )
+        self.assertEqual(
+            test_transaction_3.entity_election_cycle_to_date,
+            Decimal("185.00"),
+        )
+        updated_payload = deepcopy(payload)
+        updated_payload["id"] = test_transaction_1a.id
+        updated_payload["contribution_date"] = (
+            test_transaction_1a.schedule_a.contribution_date
+        )
+        updated_payload["contribution_amount"] = 15
+        response = self.send_viewset_put_request(
+            f"api/v1/transactions/{test_transaction_1a.id}/",
+            updated_payload,
+            TransactionViewSet,
+            "update",
+            pk=test_transaction_1a.id,
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_1.refresh_from_db()
+        test_transaction_1a.refresh_from_db()
+        test_transaction_2.refresh_from_db()
+        test_transaction_3.refresh_from_db()
+        self.assertEqual(
+            test_transaction_1.entity_election_cycle_to_date,
+            Decimal("100.00"),
+        )
+        self.assertEqual(
+            test_transaction_1a.entity_election_cycle_to_date,
+            Decimal("115.00"),
+        )
+        self.assertEqual(
+            test_transaction_2.entity_election_cycle_to_date,
+            Decimal("165.00"),
+        )
+        self.assertEqual(
+            test_transaction_3.entity_election_cycle_to_date,
+            Decimal("190.00"),
+        )
+
+        # ======== DELETE ELECTION CYCLE 1 TRANSACTION ========
+        self.assertEqual(
+            test_transaction_1.entity_election_cycle_to_date,
+            Decimal("100.00"),
+        )
+        self.assertEqual(
+            test_transaction_1a.entity_election_cycle_to_date,
+            Decimal("115.00"),
+        )
+        self.assertEqual(
+            test_transaction_2.entity_election_cycle_to_date,
+            Decimal("165.00"),
+        )
+        self.assertEqual(
+            test_transaction_3.entity_election_cycle_to_date,
+            Decimal("190.00"),
+        )
+        response = self.send_viewset_delete_request(
+            f"api/v1/transactions/{test_transaction_1a.id}/",
+            TransactionViewSet,
+            "destroy",
+            pk=test_transaction_1a.id,
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        self.assertEqual(response.status_code, 204)
+        test_transaction_1.refresh_from_db()
+        test_transaction_2.refresh_from_db()
+        test_transaction_3.refresh_from_db()
+        self.assertEqual(
+            test_transaction_1.entity_election_cycle_to_date,
+            Decimal("100.00"),
+        )
+        self.assertEqual(
+            test_transaction_2.entity_election_cycle_to_date,
+            Decimal("150.00"),
+        )
+        self.assertEqual(
+            test_transaction_3.entity_election_cycle_to_date,
+            Decimal("175.00"),
+        )
+
+        # ======== MOVE ELECTION CYCLE 1 TRANSACTION TO ELECTION CYCLE 2 ========
+        # election cycle 1 transactions
+        self.assertEqual(
+            test_transaction_1.entity_election_cycle_to_date,
+            Decimal("100.00"),
+        )
+        self.assertEqual(
+            test_transaction_2.entity_election_cycle_to_date,
+            Decimal("150.00"),
+        )
+        self.assertEqual(
+            test_transaction_3.entity_election_cycle_to_date,
+            Decimal("175.00"),
+        )
+        # election cycle 2 transactions
+        self.assertEqual(
+            test_transaction_4.entity_election_cycle_to_date,
+            Decimal("500.00"),
+        )
+        self.assertEqual(
+            test_transaction_4a.entity_election_cycle_to_date,
+            Decimal("575.00"),
+        )
+        self.assertEqual(
+            test_transaction_5.entity_election_cycle_to_date,
+            Decimal("975.00"),
+        )
+        self.assertEqual(
+            test_transaction_6.entity_election_cycle_to_date,
+            Decimal("1275.00"),
+        )
+        updated_payload = deepcopy(payload)
+        updated_payload["id"] = test_transaction_2.id
+        updated_payload["contribution_date"] = "2025-02-03"
+        updated_payload["contribution_amount"] = "50.00"
+        response = self.send_viewset_put_request(
+            f"api/v1/transactions/{test_transaction_2.id}/",
+            updated_payload,
+            TransactionViewSet,
+            "update",
+            pk=test_transaction_2.id,
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        self.assertEqual(response.status_code, 200)
+        test_transaction_1.refresh_from_db()
+        test_transaction_1a.refresh_from_db()
+        test_transaction_2.refresh_from_db()
+        test_transaction_3.refresh_from_db()
+        test_transaction_4.refresh_from_db()
+        test_transaction_4a.refresh_from_db()
+        test_transaction_5.refresh_from_db()
+        test_transaction_6.refresh_from_db()
+        # election cycle 1 transactions
+        self.assertEqual(
+            test_transaction_1.entity_election_cycle_to_date,
+            Decimal("100.00"),
+        )
+        self.assertEqual(
+            test_transaction_3.entity_election_cycle_to_date,
+            Decimal("125.00"),
+        )
+        # election cycle 2 transactions
+        self.assertEqual(
+            test_transaction_4.entity_election_cycle_to_date,
+            Decimal("500.00"),
+        )
+        self.assertEqual(
+            test_transaction_4a.entity_election_cycle_to_date,
+            Decimal("575.00"),
+        )
+        # test_transaction_2 has moved to election cycle 2
+        self.assertEqual(
+            test_transaction_2.entity_election_cycle_to_date,
+            Decimal("625.00"),
+        )
+        self.assertEqual(
+            test_transaction_5.entity_election_cycle_to_date,
+            Decimal("1025.00"),
+        )
+        self.assertEqual(
+            test_transaction_6.entity_election_cycle_to_date,
+            Decimal("1325.00"),
+        )
+
+        # ======== CREATE TRANSACTION OUTSIDE ELECTION CYCLE ========
+
+        # Transaction 7 (outside all election cycles)
+        payload["contribution_date"] = "2023-01-02"
+        payload["contribution_amount"] = "1000.00"
+        response = self.send_viewset_post_request(
+            "/api/v1/transactions/",
+            payload,
+            TransactionViewSet,
+            "create",
+            committee=self.election_cycle_aggregate_test_committee_1,
+        )
+        test_transaction_7 = Transaction.objects.get(pk=response.data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            test_transaction_7.entity_election_cycle_to_date,
+            None,
+        )
+
+        # ======== VERIFY ENTITY/ELECTION_CYCLE AGGREGATES ========
+
+        # test_transaction_0
+        test_transaction_0.refresh_from_db()
+        self.assertEqual(
+            test_transaction_0.aggregate,
+            Decimal("500.00"),
+        )
+        self.assertEqual(
+            test_transaction_0.entity_election_cycle_to_date,
+            None,
+        )
+
+        # test_transaction_1
+        test_transaction_1.refresh_from_db()
+        self.assertEqual(
+            test_transaction_1.aggregate,
+            Decimal("1600.00"),
+        )
+        self.assertEqual(
+            test_transaction_1.entity_election_cycle_to_date,
+            Decimal("100.00"),
+        )
+
+        # test_transaction_2 (NOW IN ELECTION CYCLE 2)
+        test_transaction_2.refresh_from_db()
+        self.assertEqual(
+            test_transaction_2.aggregate,
+            Decimal("625.00"),
+        )
+        self.assertEqual(
+            test_transaction_2.entity_election_cycle_to_date,
+            Decimal("625.00"),
+        )
+
+        # test_transaction_3
+        test_transaction_3.refresh_from_db()
+        self.assertEqual(
+            test_transaction_3.aggregate,
+            Decimal("1625.00"),
+        )
+        self.assertEqual(
+            test_transaction_3.entity_election_cycle_to_date,
+            Decimal("125.00"),
+        )
+
+        # test_transaction_4
+        test_transaction_4.refresh_from_db()
+        self.assertEqual(
+            test_transaction_4.aggregate,
+            Decimal("500.00"),
+        )
+        self.assertEqual(
+            test_transaction_4.entity_election_cycle_to_date,
+            Decimal("500.00"),
+        )
+
+        # test_transaction_5
+        test_transaction_5.refresh_from_db()
+        self.assertEqual(
+            test_transaction_5.aggregate,
+            Decimal("1025.00"),
+        )
+        self.assertEqual(
+            test_transaction_5.entity_election_cycle_to_date,
+            Decimal("1025.00"),
+        )
+
+        # test_transaction_6
+        test_transaction_6.refresh_from_db()
+        self.assertEqual(
+            test_transaction_6.aggregate,
+            Decimal("1325.00"),
+        )
+        self.assertEqual(
+            test_transaction_6.entity_election_cycle_to_date,
+            Decimal("1325.00"),
+        )
+
+        # test_transaction_7
+        test_transaction_7.refresh_from_db()
+        self.assertEqual(
+            test_transaction_7.aggregate,
+            Decimal("1500.00"),
+        )
+        self.assertEqual(
+            test_transaction_7.entity_election_cycle_to_date,
+            None,
+        )
