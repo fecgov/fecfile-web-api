@@ -185,9 +185,9 @@ class ReportViewSet(CommitteeOwnedViewMixin, ModelViewSet):
             Q(form_3__isnull=False) | Q(form_3x__isnull=False),
         )
 
-        exclude_id = request.query_params.get("exclude_id")
-        if exclude_id:
-            queryset = queryset.exclude(id=exclude_id)
+        exclude_ids = request.query_params.get("exclude_ids")
+        if exclude_ids:
+            queryset = queryset.exclude(id__in=exclude_ids.split(","))
 
         overlapping_reports = list(
             queryset.filter(
@@ -203,14 +203,12 @@ class ReportViewSet(CommitteeOwnedViewMixin, ModelViewSet):
         )
 
         start_date_failed = any(
-            report["coverage_from_date"] <= start_date
-            <= report["coverage_through_date"]
+            report["coverage_from_date"] <= start_date <= report["coverage_through_date"]
             for report in overlapping_reports
         )
 
         end_date_failed = any(
-            report["coverage_from_date"] <= end_date
-            <= report["coverage_through_date"]
+            report["coverage_from_date"] <= end_date <= report["coverage_through_date"]
             for report in overlapping_reports
         )
 
