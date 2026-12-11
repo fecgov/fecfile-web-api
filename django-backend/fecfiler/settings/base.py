@@ -199,6 +199,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 MIGRATION_LINTER_OVERRIDE_MAKEMIGRATIONS = True
 
 FECFILE_GITHUB_TOKEN = env.get_credential("FECFILE_GITHUB_TOKEN")
+DISABLE_FEEDBACK_ISSUES = get_boolean_from_string(
+    env.get_credential("DISABLE_FEEDBACK_ISSUES", "False")
+)
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
