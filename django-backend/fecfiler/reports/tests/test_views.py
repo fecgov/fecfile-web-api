@@ -2,7 +2,7 @@ import json
 
 from django.http import QueryDict
 from django.test import tag
-from fecfiler.reports.views import ReportViewSet
+from fecfiler.reports.views import ReportListPagination, ReportViewSet
 from fecfiler.reports.form_1m.views import Form1MViewSet
 from fecfiler.reports.utils.report import delete_all_reports
 from fecfiler.reports.models import Report
@@ -21,6 +21,7 @@ from fecfiler.reports.tests.utils import create_form3x
 from fecfiler.shared.viewset_test import FecfilerViewSetTest
 from fecfiler.web_services.models import FECStatus, UploadSubmission
 from copy import deepcopy
+from types import SimpleNamespace
 import structlog
 
 logger = structlog.get_logger(__name__)
@@ -121,6 +122,10 @@ class ReportViewSetTest(FecfilerViewSetTest):
         response = view.list(request)
         response.data["results"]  # A non-paginated response will throw an error here
         self.assertEqual(response.data["results"], [])
+
+    def test_page_size_query_param_is_capped(self):
+        request = SimpleNamespace(query_params={"page_size": "1000"})
+        self.assertEqual(ReportListPagination().get_page_size(request), 100)
 
     def test_ordering(self):
         view = ReportViewSet()

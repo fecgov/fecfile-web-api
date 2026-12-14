@@ -34,6 +34,7 @@ logger = structlog.get_logger(__name__)
 class CommitteeMemberListPagination(pagination.PageNumberPagination):
     page_size = 10
     page_size_query_param = "page_size"
+    max_page_size = 100
 
 
 class CommitteePagination(pagination.PageNumberPagination):

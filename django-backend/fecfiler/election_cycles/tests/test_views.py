@@ -2,7 +2,9 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 from fecfiler.committee_accounts.models import CommitteeAccount
+from fecfiler.election_cycles.views import ElectionCyclesListPagination
 from fecfiler.user.models import User
+from types import SimpleNamespace
 from ..models import ElectionCycle
 from fecfiler.reports.form_3.models import Form3
 
@@ -47,6 +49,10 @@ class ElectionCyclesViewSetTestCase(TestCase):
         self.assertEqual(result["id"], str(self.cycle_1.id))
         self.assertIn("has_form3", result)
         self.assertFalse(result["has_form3"])
+
+    def test_page_size_query_param_is_capped(self):
+        request = SimpleNamespace(query_params={"page_size": "1000"})
+        self.assertEqual(ElectionCyclesListPagination().get_page_size(request), 100)
 
     def test_retrieve_election_cycle(self):
         response = self.client.get(f"/api/v1/election-cycles/{self.cycle_1.id}/")
