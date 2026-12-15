@@ -118,7 +118,12 @@ def calculate_summary_column_a(report: Report):
     column_a["line_7b"] = column_a["line_14"]
     column_a["line_7c"] = column_a["line_7a"] - column_a["line_7b"]
     column_a["line_11aiii"] = column_a["line_11ai"] + column_a["line_11aii"]
-    column_a["line_11e"] = column_a["line_11aiii"] + column_a["line_11b"] + column_a["line_11c"] + column_a["line_11d"]
+    column_a["line_11e"] = (
+        column_a["line_11aiii"]
+        + column_a["line_11b"]
+        + column_a["line_11c"]
+        + column_a["line_11d"]
+    )
     column_a["line_6a"] = column_a["line_11e"]
 
     return column_a
