@@ -86,7 +86,7 @@ class F3ReportSummaryTestCase(TestCase):
             itemized=False,
             report=current_report,
         )
-        # Current report period non-SA14/SA15 transaction (excluded from Lines 14 & 15)
+        # Current report period SA11AI transaction
         create_schedule_a(
             "INDIVIDUAL_RECEIPT",
             self.committee,
@@ -98,7 +98,66 @@ class F3ReportSummaryTestCase(TestCase):
             itemized=True,
             report=current_report,
         )
-
+        # Current report period SA11AII transaction
+        create_schedule_a(
+            "INDIVIDUAL_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2026-02-01",
+            "200.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=False,
+            report=current_report,
+        )
+        # Current report period SA11B transaction
+        create_schedule_a(
+            "PARTY_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2026-02-01",
+            "150.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=current_report,
+        )
+        # Current report period SA11B transaction
+        create_schedule_a(
+            "PARTY_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2026-02-01",
+            "125.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=current_report,
+        )
+        # Current report period SA11C transaction
+        create_schedule_a(
+            "PAC_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2026-02-01",
+            "175.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=current_report,
+        )
+        # Current report period SA11D transaction
+        create_schedule_a(
+            "CONTRIBUTION_FROM_CANDIDATE",
+            self.committee,
+            self.contact_1,
+            "2026-02-01",
+            "250.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=current_report,
+        )
         # Current report period SA15 transactions (non-memo)
         create_schedule_a(
             "OTHER_RECEIPT",
@@ -324,6 +383,15 @@ class F3ReportSummaryTestCase(TestCase):
         self.assertEqual(summary_a["line_15"], Decimal("1001.00"))
         self.assertEqual(summary_a["line_17"], Decimal("600.00"))
         self.assertEqual(summary_a["line_7a"], Decimal("600.00"))
+
+        self.assertEqual(summary_a["line_6a"], Decimal("1400.00"))
+        self.assertEqual(summary_a["line_11ai"], Decimal("500.00"))
+        self.assertEqual(summary_a["line_11aii"], Decimal("200.00"))
+        self.assertEqual(summary_a["line_11aiii"], Decimal("700.00"))
+        self.assertEqual(summary_a["line_11b"], Decimal("275.00"))
+        self.assertEqual(summary_a["line_11c"], Decimal("175.00"))
+        self.assertEqual(summary_a["line_11d"], Decimal("250.00"))
+        self.assertEqual(summary_a["line_11e"], Decimal("1400.00"))
 
     def test_calculate_summary_column_b(self):
         f3 = self._create_f3_reports_and_transactions()
