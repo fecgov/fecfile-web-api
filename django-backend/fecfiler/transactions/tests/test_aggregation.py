@@ -17,6 +17,7 @@ from fecfiler.contacts.models import Contact, ContactType
 from fecfiler.election_cycles.models import ElectionCycle
 from fecfiler.transactions.models import Transaction
 from fecfiler.transactions.schedule_a.models import ScheduleA
+from fecfiler.transactions.schedule_b.models import ScheduleB
 
 
 class AggregationDirectFunctionTestCase(TestCase):
@@ -784,3 +785,85 @@ class AggregationDirectFunctionTestCase(TestCase):
             test_transaction_7.entity_election_cycle_to_date,
             None,
         )
+
+    def test_refund_pac_contribution_subtracts_from_election_cycle_aggregate(self):
+        committee = CommitteeAccount.objects.create(committee_id="C00000099")
+        pac_contact = Contact.objects.create(
+            type=ContactType.COMMITTEE,
+            name="Test PAC",
+            committee_id="C00654321",
+            committee_account_id=committee.id,
+        )
+        ElectionCycle.objects.create(
+            committee_account=committee,
+            office=ElectionCycle.Office.HOUSE,
+            election_type=ElectionCycle.ElectionType.GENERAL,
+            election_year="2026",
+            start_date=date.fromisoformat("2025-01-01"),
+            end_date=date.fromisoformat("2026-12-31"),
+        )
+
+        # Receipt of $1000 from PAC
+        sa1 = ScheduleA.objects.create(
+            contribution_date=date.fromisoformat("2026-01-10"),
+            contribution_amount=Decimal("1000.00"),
+        )
+        t_receipt_1 = Transaction.objects.create(
+            committee_account_id=committee.id,
+            transaction_type_identifier="PAC_RECEIPT",
+            aggregation_group="GENERAL",
+            contact_1_id=pac_contact.id,
+            schedule_a_id=sa1.id,
+        )
+
+        # Refund of $250 to PAC -> subtracted from Schedule A aggregate ($750)
+        sb1 = ScheduleB.objects.create(
+            expenditure_date=date.fromisoformat("2026-01-15"),
+            expenditure_amount=Decimal("250.00"),
+            election_code="P2026",
+        )
+        t_refund = Transaction.objects.create(
+            committee_account_id=committee.id,
+            transaction_type_identifier="REFUND_PAC_CONTRIBUTION",
+            aggregation_group="GENERAL",
+            contact_1_id=pac_contact.id,
+            schedule_b_id=sb1.id,
+        )
+
+        # Subsequent receipt of $500 from same PAC -> $1000 - $250 + $500 = $1250
+        sa2 = ScheduleA.objects.create(
+            contribution_date=date.fromisoformat("2026-01-20"),
+            contribution_amount=Decimal("500.00"),
+        )
+        t_receipt_2 = Transaction.objects.create(
+            committee_account_id=committee.id,
+            transaction_type_identifier="PAC_RECEIPT",
+            aggregation_group="GENERAL",
+            contact_1_id=pac_contact.id,
+            schedule_a_id=sa2.id,
+        )
+
+        # Void of -$250 refund -> reverses refund: $1250 - (-$250) = $1500
+        sb2 = ScheduleB.objects.create(
+            expenditure_date=date.fromisoformat("2026-01-25"),
+            expenditure_amount=Decimal("-250.00"),
+            expenditure_purpose_descrip="Void",
+            election_code="P2026",
+        )
+        t_void = Transaction.objects.create(
+            committee_account_id=committee.id,
+            transaction_type_identifier="REFUND_PAC_CONTRIBUTION_VOID",
+            aggregation_group="GENERAL",
+            contact_1_id=pac_contact.id,
+            schedule_b_id=sb2.id,
+        )
+
+        t_receipt_1.refresh_from_db()
+        t_refund.refresh_from_db()
+        t_receipt_2.refresh_from_db()
+        t_void.refresh_from_db()
+
+        self.assertEqual(t_receipt_1.entity_election_cycle_to_date, Decimal("1000.00"))
+        self.assertEqual(t_refund.entity_election_cycle_to_date, Decimal("750.00"))
+        self.assertEqual(t_receipt_2.entity_election_cycle_to_date, Decimal("1250.00"))
+        self.assertEqual(t_void.entity_election_cycle_to_date, Decimal("1500.00"))
