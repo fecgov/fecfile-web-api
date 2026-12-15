@@ -142,13 +142,11 @@ class CommitteeMemberViewSetTest(FecfilerViewSetTest):
         post_data = {
             "role": Membership.CommitteeRole.MANAGER,
         }
-        response = self.send_viewset_post_request(
-            "/api/v1/committee-members",
-            post_data,
-            CommitteeMembershipViewSet,
-            "create",
+        response = self.send_nonviewset_post_request(
+            "/api/v1/committee-members/",
+            post_data
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 405)
 
     def test_add_membership_requires_correct_parameters(self):
         post_data = {
