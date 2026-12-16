@@ -386,7 +386,7 @@ class TransactionDependenciesTestCase(TestCase):
             500,
         )
         partnership_memo.schedule_a.contribution_purpose_descrip = (
-            "Partnership attributions do not meet itemization threshold."
+            "Partnership attributions do not meet itemization threshold"
         )
         partnership_memo.schedule_a.save()
         partnership_memo.parent_transaction = jf_transfer
@@ -398,7 +398,7 @@ class TransactionDependenciesTestCase(TestCase):
         partnership_memo.refresh_from_db()
         self.assertEqual(
             partnership_memo.schedule_a.contribution_purpose_descrip,
-            "Partnership attributions do not meet itemization threshold.",
+            "Partnership attributions do not meet itemization threshold",
         )
 
         # Add unitemized attribution child -> tier 2 still says does not meet threshold
@@ -418,7 +418,7 @@ class TransactionDependenciesTestCase(TestCase):
         partnership_memo.refresh_from_db()
         self.assertEqual(
             partnership_memo.schedule_a.contribution_purpose_descrip,
-            "Partnership attributions do not meet itemization threshold.",
+            "Partnership attributions do not meet itemization threshold",
         )
 
         # Itemize attr child -> tier 2 updates to "See Partnership Attribution(s) below"
@@ -454,5 +454,5 @@ class TransactionDependenciesTestCase(TestCase):
         partnership_memo.refresh_from_db()
         self.assertEqual(
             partnership_memo.schedule_a.contribution_purpose_descrip,
-            "Partnership attributions do not meet itemization threshold.",
+            "Partnership attributions do not meet itemization threshold",
         )

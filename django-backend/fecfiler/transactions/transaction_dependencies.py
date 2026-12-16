@@ -86,17 +86,12 @@ def update_parent_purpose_description_for_partnership_attributions(parent: Trans
     when thier children are created or deleted."""
 
     if parent:
-        if parent.transaction_type_identifier == "PARTNERSHIP_AC_TRANSFER_MEMO":
-            partnership_no_children_update = (
-                "Partnership attributions do not meet itemization threshold"
-            )
-            partnership_with_children_update = "See Partnership Attribution(s) below"
-        elif (
+        if parent.transaction_type_identifier == "PARTNERSHIP_AC_TRANSFER_MEMO" or (
             parent.transaction_type_identifier == "PARTNERSHIP_JF_TRANSFER_MEMO"
             and is_form_3_transaction(parent)
         ):
             partnership_no_children_update = (
-                "Partnership attributions do not meet itemization threshold."
+                "Partnership attributions do not meet itemization threshold"
             )
             partnership_with_children_update = "See Partnership Attribution(s) below"
         else:
