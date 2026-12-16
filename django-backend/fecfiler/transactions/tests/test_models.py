@@ -855,17 +855,15 @@ class TransactionModelTestCase(TestCase):
         )
         self.m1_report.refresh_from_db()
         dot_fec_id = create_dot_fec(
-            self.m1_report.id,
-            self.m1_report.upload_submission.id
+            self.m1_report.id, self.m1_report.upload_submission.id
         )
         self.m1_report.upload_submission.dot_fec_id = dot_fec_id
         self.m1_report.upload_submission.save()
         self.m1_report.refresh_from_db()
         self.m1_report.upload_submission.save_fec_response(
-            json.dumps({
-                "status": str(FECStatus.ACCEPTED.value),
-                "report_id": "test_report_id"
-            })
+            json.dumps(
+                {"status": str(FECStatus.ACCEPTED.value), "report_id": "test_report_id"}
+            )
         )
         self.m1_report.refresh_from_db()
         self.loan.refresh_from_db()
@@ -963,18 +961,14 @@ class TransactionModelTestCase(TestCase):
         )
         m2_report.save()
         m2_report.refresh_from_db()
-        dot_fec_id = create_dot_fec(
-            m2_report.id,
-            m2_report.upload_submission.id
-        )
+        dot_fec_id = create_dot_fec(m2_report.id, m2_report.upload_submission.id)
         m2_report.upload_submission.dot_fec_id = dot_fec_id
         m2_report.upload_submission.save()
         m2_report.refresh_from_db()
         m2_report.upload_submission.save_fec_response(
-            json.dumps({
-                "status": str(FECStatus.ACCEPTED.value),
-                "report_id": "test_report_id"
-            })
+            json.dumps(
+                {"status": str(FECStatus.ACCEPTED.value), "report_id": "test_report_id"}
+            )
         )
         m2_report.refresh_from_db()
         transaction.refresh_from_db()
@@ -1023,22 +1017,16 @@ class TransactionModelTestCase(TestCase):
         self.assertTrue(carried_forward_debt.can_delete)  # UI blocks from deletion
         self.assertTrue(m2_repayment.can_delete)
 
-        UploadSubmission.objects.initiate_submission(
-            m2_report.id
-        )
+        UploadSubmission.objects.initiate_submission(m2_report.id)
         m2_report.refresh_from_db()
-        dot_fec_id = create_dot_fec(
-            m2_report.id,
-            m2_report.upload_submission.id
-        )
+        dot_fec_id = create_dot_fec(m2_report.id, m2_report.upload_submission.id)
         m2_report.upload_submission.dot_fec_id = dot_fec_id
         m2_report.upload_submission.save()
         m2_report.refresh_from_db()
         m2_report.upload_submission.save_fec_response(
-            json.dumps({
-                "status": str(FECStatus.ACCEPTED.value),
-                "report_id": "test_report_id"
-            })
+            json.dumps(
+                {"status": str(FECStatus.ACCEPTED.value), "report_id": "test_report_id"}
+            )
         )
         original_debt.refresh_from_db()
         m1_repayment.refresh_from_db()
@@ -1051,22 +1039,16 @@ class TransactionModelTestCase(TestCase):
 
         m2_report.upload_submission = None
         m2_report.save()
-        UploadSubmission.objects.initiate_submission(
-            m1_report.id
-        )
+        UploadSubmission.objects.initiate_submission(m1_report.id)
         m1_report.refresh_from_db()
-        dot_fec_id = create_dot_fec(
-            m1_report.id,
-            m1_report.upload_submission.id
-        )
+        dot_fec_id = create_dot_fec(m1_report.id, m1_report.upload_submission.id)
         m1_report.upload_submission.dot_fec_id = dot_fec_id
         m1_report.upload_submission.save()
         m1_report.refresh_from_db()
         m1_report.upload_submission.save_fec_response(
-            json.dumps({
-                "status": str(FECStatus.ACCEPTED.value),
-                "report_id": "test_report_id"
-            })
+            json.dumps(
+                {"status": str(FECStatus.ACCEPTED.value), "report_id": "test_report_id"}
+            )
         )
         m1_report.refresh_from_db()
         original_debt.refresh_from_db()
@@ -1082,22 +1064,16 @@ class TransactionModelTestCase(TestCase):
 
         m3_report = create_form3x(self.committee, "2024-03-01", "2024-04-01", {})
         carry_forward_debt(original_debt, m3_report)
-        UploadSubmission.objects.initiate_submission(
-            m3_report.id
-        )
+        UploadSubmission.objects.initiate_submission(m3_report.id)
         m3_report.refresh_from_db()
-        dot_fec_id = create_dot_fec(
-            m3_report.id,
-            m3_report.upload_submission.id
-        )
+        dot_fec_id = create_dot_fec(m3_report.id, m3_report.upload_submission.id)
         m3_report.upload_submission.dot_fec_id = dot_fec_id
         m3_report.upload_submission.save()
         m3_report.refresh_from_db()
         m3_report.upload_submission.save_fec_response(
-            json.dumps({
-                "status": str(FECStatus.ACCEPTED.value),
-                "report_id": "test_report_id"
-            })
+            json.dumps(
+                {"status": str(FECStatus.ACCEPTED.value), "report_id": "test_report_id"}
+            )
         )
         m3_report.refresh_from_db()
         # self.assertFalse(original_debt.can_delete)
@@ -1672,11 +1648,11 @@ class TransactionModelTestCase(TestCase):
             "effective_amount": Decimal("100.00"),
         }
         self.assertEqual(
-            transaction._get_old_snapshot("A", False, snapshot),
+            transaction.get_old_snapshot("A", False, snapshot),
             snapshot,
         )
-        self.assertIsNone(transaction._get_old_snapshot("A", True, None))
-        self.assertIsNone(transaction._get_old_snapshot("C", False, None))
+        self.assertIsNone(transaction.get_old_snapshot("A", True, None))
+        self.assertIsNone(transaction.get_old_snapshot("C", False, None))
 
     def test_creating_a_transaction_resets_can_unamend(self):
         # Create a report that can be unamended
@@ -1771,10 +1747,7 @@ class TransactionModelTestCase(TestCase):
         report_2.can_unamend = True
         report_2.save()
 
-        ReportTransaction.objects.create(
-            transaction=transaction_1,
-            report=report_2
-        )
+        ReportTransaction.objects.create(transaction=transaction_1, report=report_2)
 
         transaction_1.save()
         report_1.refresh_from_db()
