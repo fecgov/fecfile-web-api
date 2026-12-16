@@ -1,5 +1,6 @@
 import json
 from copy import deepcopy
+from types import SimpleNamespace
 from unittest.mock import patch, Mock
 import uuid
 
@@ -10,7 +11,6 @@ from fecfiler.committee_accounts.models import CommitteeAccount
 from ..views import ContactListPagination, ContactViewSet, DeletedContactsViewSet
 from .utils import create_test_individual_contact
 from fecfiler.shared.viewset_test import FecfilerViewSetTest
-from types import SimpleNamespace
 
 CANDIDATE_RESULTS = [
     {"name": "LNAME, FNAME I", "candidate_id": "P60012143", "office_sought": "P"},
@@ -452,9 +452,15 @@ class ContactViewSetTest(FecfilerViewSetTest):
         )
         self.assertEqual(len(response.data["results"]), 10)
 
-    def test_page_size_query_param_is_capped(self):
-        request = SimpleNamespace(query_params={"page_size": "1000"})
-        self.assertEqual(ContactListPagination().get_page_size(request), 100)
+    def test_page_size_defaults_and_is_capped(self):
+        pagination = ContactListPagination()
+        self.assertEqual(pagination.get_page_size(SimpleNamespace(query_params={})), 10)
+        self.assertEqual(
+            pagination.get_page_size(
+                SimpleNamespace(query_params={"page_size": "1000"})
+            ),
+            100,
+        )
 
     def test_list_no_pagination(self):
         response = self.send_viewset_get_request(

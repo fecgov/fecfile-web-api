@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 from django.http import QueryDict
 from django.test import tag
@@ -123,9 +124,15 @@ class ReportViewSetTest(FecfilerViewSetTest):
         response.data["results"]  # A non-paginated response will throw an error here
         self.assertEqual(response.data["results"], [])
 
-    def test_page_size_query_param_is_capped(self):
-        request = SimpleNamespace(query_params={"page_size": "1000"})
-        self.assertEqual(ReportListPagination().get_page_size(request), 100)
+    def test_page_size_defaults_and_is_capped(self):
+        pagination = ReportListPagination()
+        self.assertEqual(pagination.get_page_size(SimpleNamespace(query_params={})), 10)
+        self.assertEqual(
+            pagination.get_page_size(
+                SimpleNamespace(query_params={"page_size": "1000"})
+            ),
+            100,
+        )
 
     def test_ordering(self):
         view = ReportViewSet()
