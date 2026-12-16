@@ -158,6 +158,18 @@ class F3ReportSummaryTestCase(TestCase):
             itemized=True,
             report=current_report,
         )
+        # Current report period SA11D transaction, memo, should be excluded
+        create_schedule_a(
+            "CONTRIBUTION_FROM_CANDIDATE",
+            self.committee,
+            self.contact_1,
+            "2026-02-01",
+            "1250.00",
+            "GENERAL",
+            memo_code=True,
+            itemized=True,
+            report=current_report,
+        )
         # Current report period SA15 transactions (non-memo)
         create_schedule_a(
             "OTHER_RECEIPT",
