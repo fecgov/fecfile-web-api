@@ -22,7 +22,6 @@ from fecfiler.reports.tests.utils import create_form3x
 from fecfiler.shared.viewset_test import FecfilerViewSetTest
 from fecfiler.web_services.models import FECStatus, UploadSubmission
 from copy import deepcopy
-from types import SimpleNamespace
 import structlog
 
 logger = structlog.get_logger(__name__)
