@@ -6,6 +6,7 @@ from fecfiler.reports.serializers import (
     ReportSerializer,
     COVERAGE_DATE_REPORT_CODE_COLLISION,
 )
+from fecfiler.election_cycles.serializers import ElectionCycleSerializer
 from fecfiler.shared.utilities import get_model_data
 from django.db.models import Q
 from rest_framework.serializers import (
@@ -202,13 +203,20 @@ class Form3Serializer(BaseForm3Serializer):
 
     election_state = CharField(required=False, allow_null=True)
     election_district = CharField(required=False, allow_null=True)
-    election_cycle = PrimaryKeyRelatedField(
+    election_cycle = ElectionCycleSerializer(read_only=True)
+    election_cycle_id = PrimaryKeyRelatedField(
+        source="election_cycle",
         queryset=ElectionCycle.objects.all(),
+        write_only=True,
         required=False,
         allow_null=True,
     )
-    next_election_cycle = PrimaryKeyRelatedField(
+
+    next_election_cycle = ElectionCycleSerializer(read_only=True)
+    next_election_cycle_id = PrimaryKeyRelatedField(
+        source="next_election_cycle",
         queryset=ElectionCycle.objects.all(),
+        write_only=True,
         required=False,
         allow_null=True,
     )
@@ -437,7 +445,13 @@ class Form3Serializer(BaseForm3Serializer):
         fields = (
             ReportSerializer.Meta.get_fields()
             + [f.name for f in Form3._meta.get_fields() if f.name not in ["report"]]
-            + ["fields_to_validate"]
+            + [
+                "election_cycle",
+                "election_cycle_id",
+                "next_election_cycle",
+                "next_election_cycle_id",
+                "fields_to_validate",
+            ]
         )
 
         read_only_fields = ["id", "created", "updated"]

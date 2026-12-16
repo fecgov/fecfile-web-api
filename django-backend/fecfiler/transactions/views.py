@@ -195,6 +195,10 @@ class TransactionViewSet(CommitteeOwnedViewMixin, ModelViewSet):
             response = super().destroy(request, *args, **kwargs)
             # update parents that depend on this transaction
             update_dependent_parent_purpose_description_if_needed(transaction)
+
+            Report.mark_calculations_dirty(
+                Report.objects.filter(committee_account_id=self.get_committee_uuid())
+            )
         return response
 
     def partial_update(self, request, pk=None):

@@ -25,6 +25,7 @@ allowed_commands = [
     "update_creds_service",
     "disable_user",
     "reset_submitting_report",
+    "reset_summary_calculations_for_deleted_transactions",
     "fail_open_submissions",
     "fail_open_webprints",
     "dump_committee_data",

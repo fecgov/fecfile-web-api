@@ -114,3 +114,23 @@ def delete_all_reports(committee_id="C99999999", log_method=logger.warn):
 
 def delete_committee_contacts(committee_id):
     Contact.objects.filter(committee_account__committee_id=committee_id).delete()
+
+
+def reset_reports_on_committees_with_deleted_transactions():
+    committees_with_deleted_transactions = (
+        Transaction.all_objects.filter(deleted__isnull=False)
+        .values_list("committee_account__committee_id", flat=True)
+        .distinct()
+    )
+
+    number_of_committees = committees_with_deleted_transactions.count()
+
+    logger.info(f"Found {number_of_committees} committee(s) with deleted transactions.")
+
+    update = Report.mark_calculations_dirty(
+        Report.objects.filter(
+            committee_account__committee_id__in=committees_with_deleted_transactions
+        )
+    )
+
+    logger.info(f"Marked {update} report(s) as having to recalculate.")

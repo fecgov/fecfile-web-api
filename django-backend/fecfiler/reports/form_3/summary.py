@@ -20,7 +20,7 @@ def calculate_summary(report):
     form_3.L6c_net_contributions_period = 0
     form_3.L7a_total_operating_expenditures_period = a.get("line_7a", 0)
     form_3.L7b_total_offsets_to_operating_expenditures_period = a.get("line_7b", 0)
-    form_3.L7c_net_operating_expenditures_period = 0
+    form_3.L7c_net_operating_expenditures_period = a.get("line_7c", 0)
     form_3.L8_cash_on_hand_at_close_period = 0
     form_3.L9_debts_owed_to_committee_period = 0
     form_3.L10_debts_owed_by_committee_period = 0
@@ -59,7 +59,7 @@ def calculate_summary(report):
     form_3.L6c_net_contributions_ytd = 0
     form_3.L7a_total_operating_expenditures_ytd = b.get("line_7a", 0)
     form_3.L7b_total_offsets_to_operating_expenditures_ytd = b.get("line_7b", 0)
-    form_3.L7c_net_operating_expenditures_ytd = 0
+    form_3.L7c_net_operating_expenditures_ytd = b.get("line_7c", 0)
     form_3.L11ai_individuals_itemized_ytd = 0
     form_3.L11aii_individuals_unitemized_ytd = 0
     form_3.L11aiii_total_individual_ytd = 0
@@ -111,6 +111,7 @@ def calculate_summary_column_a(report: Report):
 
     column_a["line_7a"] = column_a["line_17"]
     column_a["line_7b"] = column_a["line_14"]
+    column_a["line_7c"] = column_a["line_7a"] - column_a["line_7b"]
 
     return column_a
 
@@ -138,14 +139,13 @@ def calculate_summary_column_b(report: Report):
 
     column_b["line_7a"] = column_b["line_17"]
     column_b["line_7b"] = column_b["line_14"]
+    column_b["line_7c"] = column_b["line_7a"] - column_b["line_7b"]
 
     return column_b
 
 
 def get_line(line_number, field="amount", itemized=None):
-    transaction_types = LINE_MAPPINGS_BY_FORM_AND_LINE.get(
-        ("form_3_id", line_number), []
-    )
+    transaction_types = LINE_MAPPINGS_BY_FORM_AND_LINE.get(("form_3_id", line_number), [])
     query = Q(~Q(memo_code=True), transaction_type_identifier__in=transaction_types)
     if itemized is not None:
         query.add(Q(itemized=itemized), Q.AND)
