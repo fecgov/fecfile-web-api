@@ -1,6 +1,5 @@
 from types import SimpleNamespace
 
-from django.test import TestCase
 from decimal import Decimal
 from datetime import date
 from rest_framework import status
@@ -65,9 +64,7 @@ class ElectionCyclesViewSetTestCase(FecfilerViewSetTest):
         pagination = ElectionCyclesListPagination()
         self.assertEqual(pagination.get_page_size(SimpleNamespace(query_params={})), 10)
         self.assertEqual(
-            pagination.get_page_size(
-                SimpleNamespace(query_params={"page_size": "1000"})
-            ),
+            pagination.get_page_size(SimpleNamespace(query_params={"page_size": "1000"})),
             100,
         )
 
