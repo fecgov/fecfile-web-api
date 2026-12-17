@@ -1,4 +1,5 @@
 from fecfiler.transactions.schedule_a.models import ScheduleA
+from fecfiler.transactions.schedule_b.models import ScheduleB
 from fecfiler.transactions.models import Transaction
 from django.db.models import Value, Case, When, Q, Subquery, OuterRef, Exists
 import structlog
@@ -62,6 +63,8 @@ def update_dependent_parent_purpose_description_if_needed(transaction: Transacti
         update_parent_purpose_description_for_credit_card_reimbursement_payroll_memos(
             transaction
         )
+    elif transaction.parent_transaction:
+        update_parent_purpose_description_for_candidate_in_kind_out(transaction)
 
 
 def update_parent_purpose_description_for_partnership_attributions(parent: Transaction):
@@ -119,6 +122,50 @@ def update_parent_purpose_description_for_credit_card_reimbursement_payroll_memo
             parent.get_schedule().__class__.objects.filter(
                 transaction__id=parent.id
             ).update(expenditure_purpose_descrip=new_description)
+
+
+def update_parent_purpose_description_for_candidate_in_kind_out(
+    transaction: Transaction,
+):
+    parent = transaction.parent_transaction
+    if (
+        not parent
+        or parent.transaction_type_identifier
+        != "IN_KIND_OUT_CONTRIBUTION_FROM_CANDIDATE"
+    ):
+        return
+
+    grandparent = parent.parent_transaction
+    candidate_text = ""
+    if grandparent:
+        schedule_a = ScheduleA.objects.filter(transaction__id=grandparent.id).first()
+        parent_purpose = (
+            schedule_a.contribution_purpose_descrip
+            if schedule_a and schedule_a.contribution_purpose_descrip
+            else ""
+        )
+        prefix = "Candidate In-kind: "
+        candidate_text = (
+            parent_purpose[len(prefix) :]
+            if parent_purpose.startswith(prefix)
+            else parent_purpose
+        )
+
+    clause = f"Candidate In-kind: {candidate_text}".strip()
+    has_itemized_children = parent.children.filter(itemized=True).exists()
+    parenthetical = (
+        " (See below)"
+        if has_itemized_children
+        else " (Memo entries do not meet itemization threshold)"
+    )
+    full_description = clause + parenthetical
+    if len(full_description) > 100:
+        clause = clause[: 97 - len(parenthetical)] + "..."
+        full_description = clause + parenthetical
+
+    ScheduleB.objects.filter(transaction__id=parent.id).update(
+        expenditure_purpose_descrip=full_description
+    )
 
 
 def get_purpose_description_for_credit_card_reimbursement_payroll_memos(
