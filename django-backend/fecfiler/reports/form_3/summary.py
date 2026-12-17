@@ -15,7 +15,7 @@ def calculate_summary(report):
 
     a, b = calculate_summary_columns(report)
 
-    form_3.L6a_total_contributions_period = 0
+    form_3.L6a_total_contributions_period = a.get("line_6a", 0)
     form_3.L6b_total_contribution_refunds_period = 0
     form_3.L6c_net_contributions_period = 0
     form_3.L7a_total_operating_expenditures_period = a.get("line_7a", 0)
@@ -24,13 +24,13 @@ def calculate_summary(report):
     form_3.L8_cash_on_hand_at_close_period = 0
     form_3.L9_debts_owed_to_committee_period = 0
     form_3.L10_debts_owed_by_committee_period = 0
-    form_3.L11ai_individuals_itemized_period = 0
-    form_3.L11aii_individuals_unitemized_period = 0
-    form_3.L11aiii_total_individual_period = 0
-    form_3.L11b_political_party_committees_period = 0
-    form_3.L11c_other_political_committees_period = 0
-    form_3.L11d_the_candidate_period = 0
-    form_3.L11e_total_contributions_period = 0
+    form_3.L11ai_individuals_itemized_period = a.get("line_11ai", 0)
+    form_3.L11aii_individuals_unitemized_period = a.get("line_11aii", 0)
+    form_3.L11aiii_total_individual_period = a.get("line_11aiii", 0)
+    form_3.L11b_political_party_committees_period = a.get("line_11b", 0)
+    form_3.L11c_other_political_committees_period = a.get("line_11c", 0)
+    form_3.L11d_the_candidate_period = a.get("line_11d", 0)
+    form_3.L11e_total_contributions_period = a.get("line_11e", 0)
     form_3.L12_transfers_from_other_authorized_committees_period = 0
     form_3.L13a_loans_made_or_guaranteed_by_the_candidate_period = 0
     form_3.L13b_all_other_loans_period = 0
@@ -104,6 +104,11 @@ def calculate_summary_column_a(report: Report):
         committee_account_id=committee_id,
     )
     column_a = report_transactions.aggregate(
+        line_11ai=get_line("SA11AI", itemized=True),
+        line_11aii=get_line("SA11AI", itemized=False),
+        line_11b=get_line("SA11B"),
+        line_11c=get_line("SA11C"),
+        line_11d=get_line("SA11D"),
         line_14=get_line("SA14"),
         line_15=get_line("SA15"),
         line_17=get_line("SB17"),
@@ -112,6 +117,14 @@ def calculate_summary_column_a(report: Report):
     column_a["line_7a"] = column_a["line_17"]
     column_a["line_7b"] = column_a["line_14"]
     column_a["line_7c"] = column_a["line_7a"] - column_a["line_7b"]
+    column_a["line_11aiii"] = column_a["line_11ai"] + column_a["line_11aii"]
+    column_a["line_11e"] = (
+        column_a["line_11aiii"]
+        + column_a["line_11b"]
+        + column_a["line_11c"]
+        + column_a["line_11d"]
+    )
+    column_a["line_6a"] = column_a["line_11e"]
 
     return column_a
 
