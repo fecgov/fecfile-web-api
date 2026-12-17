@@ -5,6 +5,7 @@ from fecfiler.transactions.transaction_dependencies import (
     get_jf_transfer_descriptions,
     update_dependent_children,
     update_dependent_parent_purpose_description_if_needed,
+    update_parent_purpose_description_for_candidate_in_kind_out,
 )
 from fecfiler.transactions.tests.utils import create_schedule_a, create_schedule_b
 
@@ -275,6 +276,129 @@ class TransactionDependenciesTestCase(TestCase):
             credit_card_payment.schedule_b.expenditure_purpose_descrip,
             "Credit card memo entries do not meet itemization threshold.",
         )
+
+    def test_update_parent_purpose_description_for_candidate_in_kind_out(self):
+        candidate_contribution = create_schedule_a(
+            "INDIVIDUAL",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+            purpose_description="Candidate In-kind: Food and lodging",
+        )
+        in_kind_out = create_schedule_b(
+            "IN_KIND_OUT_CONTRIBUTION_FROM_CANDIDATE",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+        )
+        in_kind_out.parent_transaction = candidate_contribution
+        in_kind_out.save()
+        memo = create_schedule_b(
+            "OPERATING_EXPENDITURE",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+        )
+        memo.parent_transaction = in_kind_out
+        memo.force_itemized = True
+        memo.itemized = True
+        memo.save()
+
+        update_parent_purpose_description_for_candidate_in_kind_out(memo)
+        in_kind_out.refresh_from_db()
+        self.assertEqual(
+            in_kind_out.schedule_b.expenditure_purpose_descrip,
+            "Candidate In-kind: Food and lodging (See below)",
+        )
+
+        memo.force_itemized = False
+        memo.itemized = False
+        memo.save()
+        update_parent_purpose_description_for_candidate_in_kind_out(memo)
+        in_kind_out.refresh_from_db()
+        self.assertEqual(
+            in_kind_out.schedule_b.expenditure_purpose_descrip,
+            "Candidate In-kind: Food and lodging "
+            "(Memo entries do not meet itemization threshold)",
+        )
+
+    def test_update_candidate_in_kind_description_without_grandparent_and_truncates(
+        self,
+    ):
+        in_kind_out = create_schedule_b(
+            "IN_KIND_OUT_CONTRIBUTION_FROM_CANDIDATE",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+        )
+        memo = create_schedule_b(
+            "OPERATING_EXPENDITURE",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+        )
+        memo.parent_transaction = in_kind_out
+        memo.save()
+
+        update_parent_purpose_description_for_candidate_in_kind_out(memo)
+        in_kind_out.refresh_from_db()
+        self.assertEqual(
+            in_kind_out.schedule_b.expenditure_purpose_descrip,
+            "Candidate In-kind: (Memo entries do not meet itemization threshold)",
+        )
+
+        candidate_contribution = create_schedule_a(
+            "INDIVIDUAL",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+            purpose_description="A" * 150,
+        )
+        in_kind_out.parent_transaction = candidate_contribution
+        in_kind_out.save()
+        update_parent_purpose_description_for_candidate_in_kind_out(memo)
+        in_kind_out.refresh_from_db()
+        description = in_kind_out.schedule_b.expenditure_purpose_descrip
+        self.assertEqual(len(description), 100)
+        self.assertTrue(
+            description.endswith("... (Memo entries do not meet itemization threshold)")
+        )
+
+    def test_update_candidate_in_kind_description_ignores_other_parent_types(self):
+        no_parent = create_schedule_b(
+            "OPERATING_EXPENDITURE",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+        )
+        update_parent_purpose_description_for_candidate_in_kind_out(no_parent)
+
+        other_parent = create_schedule_b(
+            "OPERATING_EXPENDITURE",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+        )
+        memo = create_schedule_b(
+            "OPERATING_EXPENDITURE",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+        )
+        memo.parent_transaction = other_parent
+        memo.save()
+        update_parent_purpose_description_for_candidate_in_kind_out(memo)
+        other_parent.refresh_from_db()
+        self.assertIsNone(other_parent.schedule_b.expenditure_purpose_descrip)
 
     def test_ac_transfer_partnership_memo_and_attribution(self):
         """Test tier 2 and tier 3 AC partnership descriptions and tier 1 cascade."""
