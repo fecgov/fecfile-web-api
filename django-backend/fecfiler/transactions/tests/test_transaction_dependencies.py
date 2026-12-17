@@ -360,11 +360,28 @@ class TransactionDependenciesTestCase(TestCase):
             100,
             purpose_description="A" * 150,
         )
-        in_kind_out.parent_transaction = candidate_contribution
-        in_kind_out.save()
-        update_parent_purpose_description_for_candidate_in_kind_out(memo)
-        in_kind_out.refresh_from_db()
-        description = in_kind_out.schedule_b.expenditure_purpose_descrip
+        long_in_kind_out = create_schedule_b(
+            "IN_KIND_OUT_CONTRIBUTION_FROM_CANDIDATE",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+        )
+        long_in_kind_out.parent_transaction = candidate_contribution
+        long_in_kind_out.save()
+        long_memo = create_schedule_b(
+            "OPERATING_EXPENDITURE",
+            self.committee,
+            self.parent_contact,
+            "2024-01-01",
+            100,
+        )
+        long_memo.parent_transaction = long_in_kind_out
+        long_memo.save()
+
+        update_parent_purpose_description_for_candidate_in_kind_out(long_memo)
+        long_in_kind_out.refresh_from_db()
+        description = long_in_kind_out.schedule_b.expenditure_purpose_descrip
         self.assertEqual(len(description), 100)
         self.assertTrue(
             description.endswith("... (Memo entries do not meet itemization threshold)")
