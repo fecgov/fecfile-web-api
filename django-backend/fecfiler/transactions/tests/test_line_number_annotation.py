@@ -39,6 +39,11 @@ schedule_a_test_mappings = [
     ["PARTNERSHIP_RECEIPT", "ORG", unitemized_f3_and_f3x],
     ["PARTNERSHIP_ATTRIBUTION", "IND", unitemized_f3_and_f3x],
     ["IN_KIND_RECEIPT", "IND", unitemized_f3_and_f3x],
+    [
+        "IN_KIND_RECEIPT_FROM_UNREGISTERED_ORGANIZATION",
+        "ORG",
+        {"F3": "SA11AI", "Unitemized F3": "SA11AII"},
+    ],
     ["RETURN_RECEIPT", "IND", unitemized_f3_and_f3x],
     ["EARMARK_RECEIPT", "IND", unitemized_f3_and_f3x],
     ["EARMARK_MEMO", "IND", unitemized_f3_and_f3x],
@@ -59,14 +64,20 @@ schedule_a_test_mappings = [
     ["PAC_EARMARK_RECEIPT", "COM", {"F3": "SA11C"}],
     ["PAC_EARMARK_MEMO", "COM", {"F3": "SA11C"}],
     ["CONTRIBUTION_FROM_CANDIDATE", "CAN", {"F3": "SA11D"}],
+    ["AUTHORIZED_COMMITTEE_TRANSFER", "COM", {"F3": "SA12"}],
+    ["PARTY_AC_TRANSFER_MEMO", "COM", {"F3": "SA12"}],
+    ["PAC_AC_TRANSFER_MEMO", "COM", {"F3": "SA12"}],
     ["TRANSFER", "COM", {"F3X": "SA12"}],
     ["JOINT_FUNDRAISING_TRANSFER", "COM", {"F3X": "SA12"}],
     ["INDIVIDUAL_JF_TRANSFER_MEMO", "IND", {"F3X": "SA12"}],
+    ["INDIVIDUAL_AC_TRANSFER_MEMO", "IND", {"F3": "SA12"}],
     ["PARTY_JF_TRANSFER_MEMO", "COM", {"F3X": "SA12"}],
     ["PAC_JF_TRANSFER_MEMO", "COM", {"F3X": "SA12"}],
     ["TRIBAL_JF_TRANSFER_MEMO", "ORG", {"F3X": "SA12"}],
     ["PARTNERSHIP_JF_TRANSFER_MEMO", "ORG", {"F3X": "SA12"}],
     ["PARTNERSHIP_ATTRIBUTION_JF_TRANSFER_MEMO", "IND", {"F3X": "SA12"}],
+    ["PARTNERSHIP_AC_TRANSFER_MEMO", "ORG", {"F3": "SA12"}],
+    ["PARTNERSHIP_ATTRIBUTION_AC_TRANSFER_MEMO", "IND", {"F3": "SA12"}],
     ["IN_KIND_TRANSFER", "COM", {"F3X": "SA12"}],
     ["IN_KIND_TRANSFER_FEDERAL_ELECTION_ACTIVITY", "COM", {"F3X": "SA12"}],
     ["JF_TRANSFER_NATIONAL_PARTY_RECOUNT_ACCOUNT", "COM", {"F3X": "SA17"}],
@@ -134,6 +145,7 @@ schedule_a_test_mappings_sampler = [
     ["LOAN_REPAYMENT_RECEIVED", "COM", {"F3X": "SA14"}],
     ["TRIBAL_RECOUNT_RECEIPT", "ORG", {"F3X": "SA17"}],
     ["PARTY_JF_TRANSFER_MEMO", "COM", {"F3X": "SA12"}],
+    ["INDIVIDUAL_AC_TRANSFER_MEMO", "IND", {"F3": "SA12"}],
     ["PAC_RETURN", "COM", {"F3": "SA11C", "F3X": "SA11C"}],
     ["CONTRIBUTION_FROM_CANDIDATE", "CAN", {"F3": "SA11D"}],
     ["PARTY_RECEIPT", "COM", {"F3": "SA11B", "F3X": "SA11B"}],
@@ -204,6 +216,7 @@ schedule_b_test_mappings = [
     ["FEDERAL_ELECTION_ACTIVITY_STAFF_REIMBURSEMENT_MEMO", "ORG", {"F3X": "SB30B"}],
     ["FEDERAL_ELECTION_ACTIVITY_PAYMENT_TO_PAYROLL_MEMO", "ORG", {"F3X": "SB30B"}],
     ["IN_KIND_OUT", "IND", {"F3": "SB17", "F3X": "SB21B"}],
+    ["IN_KIND_OUT_FROM_UNREGISTERED_ORGANIZATION", "ORG", {"F3": "SB17"}],
     ["PAC_IN_KIND_OUT", "COM", {"F3X": "SB21B"}],
     ["PARTY_IN_KIND_OUT", "COM", {"F3X": "SB21B"}],
     ["IN_KIND_TRANSFER_OUT", "COM", {"F3X": "SB21B"}],
@@ -364,11 +377,15 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
 
         for tti, entity_type, line_number_mappings in schedule_mappings:
             for report_type in line_number_mappings.keys():
-                if report_type != "Unitemized":
+                if report_type not in ("Unitemized", "Unitemized F3"):
                     report = self.get_report_for_type(report_type)
                     amount = "202.00"
                 else:
-                    report = self.f3x_report
+                    report = (
+                        self.f3_report
+                        if report_type == "Unitemized F3"
+                        else self.f3x_report
+                    )
                     amount = "105.00"
 
                 new_transaction = create_schedule_a(
@@ -380,7 +397,7 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
                     report=report
                 )
 
-                if report_type == "Unitemized":
+                if report_type in ("Unitemized", "Unitemized F3"):
                     new_transaction.force_itemized = False
                     new_transaction.save()
 
