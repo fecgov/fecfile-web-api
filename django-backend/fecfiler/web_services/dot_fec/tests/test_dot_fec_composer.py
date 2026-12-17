@@ -335,7 +335,7 @@ class DotFECSerializerTestCase(TestCase):
             "GENERAL",
             report=self.f3x,
         )
-        refund_void.schedule_b.expenditure_purpose_descrip = "Custom F3X Note"
+        refund_void.schedule_b.expenditure_purpose_descrip = "Void"
         refund_void.schedule_b.save()
 
         rows = [
@@ -358,7 +358,7 @@ class DotFECSerializerTestCase(TestCase):
         self.assertEqual(void_row[17], "")
         self.assertEqual(void_row[18], "")
         self.assertEqual(void_row[20], "-75.00")
-        self.assertEqual(void_row[22], "Custom F3X Note")
+        self.assertEqual(void_row[22], "Void")
         self.assertEqual(void_row[24], "C00765432")
         self.assertEqual(void_row[25], "F3X PAC")
 
