@@ -416,6 +416,15 @@ class F3ReportSummaryTestCase(TestCase):
         self.assertEqual(summary_b["line_17"], Decimal("725.50"))
         self.assertEqual(summary_b["line_7a"], Decimal("725.50"))
 
+        self.assertEqual(summary_b["line_6a"], Decimal("1400.00"))
+        self.assertEqual(summary_b["line_11ai"], Decimal("500.00"))
+        self.assertEqual(summary_b["line_11aii"], Decimal("200.00"))
+        self.assertEqual(summary_b["line_11aiii"], Decimal("700.00"))
+        self.assertEqual(summary_b["line_11b"], Decimal("275.00"))
+        self.assertEqual(summary_b["line_11c"], Decimal("175.00"))
+        self.assertEqual(summary_b["line_11d"], Decimal("250.00"))
+        self.assertEqual(summary_b["line_11e"], Decimal("1400.00"))
+
     def test_calculate_summary_saves_form_3_fields(self):
         f3 = self._create_f3_reports_and_transactions()
         calculate_summary(f3)

@@ -54,19 +54,19 @@ def calculate_summary(report):
     form_3.L25_subtotals_period = 0
     form_3.L26_total_disbursements_period = 0
     form_3.L27_cash_on_hand_at_close_period = 0
-    form_3.L6a_total_contributions_ytd = 0
+    form_3.L6a_total_contributions_ytd = b.get("line_6a", 0)
     form_3.L6b_total_contribution_refunds_ytd = 0
     form_3.L6c_net_contributions_ytd = 0
     form_3.L7a_total_operating_expenditures_ytd = b.get("line_7a", 0)
     form_3.L7b_total_offsets_to_operating_expenditures_ytd = b.get("line_7b", 0)
     form_3.L7c_net_operating_expenditures_ytd = b.get("line_7c", 0)
-    form_3.L11ai_individuals_itemized_ytd = 0
-    form_3.L11aii_individuals_unitemized_ytd = 0
-    form_3.L11aiii_total_individual_ytd = 0
-    form_3.L11b_political_party_committees_ytd = 0
-    form_3.L11c_other_political_committees_ytd = 0
-    form_3.L11d_the_candidate_ytd = 0
-    form_3.L11e_total_contributions_ytd = 0
+    form_3.L11ai_individuals_itemized_ytd = b.get("line_11ai", 0)
+    form_3.L11aii_individuals_unitemized_ytd = b.get("line_11aii", 0)
+    form_3.L11aiii_total_individual_ytd = b.get("line_11aiii", 0)
+    form_3.L11b_political_party_committees_ytd = b.get("line_11b", 0)
+    form_3.L11c_other_political_committees_ytd = b.get("line_11c", 0)
+    form_3.L11d_the_candidate_ytd = b.get("line_11d", 0)
+    form_3.L11e_total_contributions_ytd = b.get("line_11e", 0)
     form_3.L12_transfers_from_other_authorized_committees_ytd = 0
     form_3.L13a_loans_made_or_guaranteed_by_the_candidate_ytd = 0
     form_3.L13b_all_other_loans_ytd = 0
@@ -145,6 +145,11 @@ def calculate_summary_column_b(report: Report):
     )
 
     column_b = election_cycle_transactions.aggregate(
+        line_11ai=get_line("SA11AI", itemized=True),
+        line_11aii=get_line("SA11AI", itemized=False),
+        line_11b=get_line("SA11B"),
+        line_11c=get_line("SA11C"),
+        line_11d=get_line("SA11D"),
         line_14=get_line("SA14"),
         line_15=get_line("SA15"),
         line_17=get_line("SB17"),
@@ -153,6 +158,15 @@ def calculate_summary_column_b(report: Report):
     column_b["line_7a"] = column_b["line_17"]
     column_b["line_7b"] = column_b["line_14"]
     column_b["line_7c"] = column_b["line_7a"] - column_b["line_7b"]
+
+    column_b["line_11aiii"] = column_b["line_11ai"] + column_b["line_11aii"]
+    column_b["line_11e"] = (
+        column_b["line_11aiii"]
+        + column_b["line_11b"]
+        + column_b["line_11c"]
+        + column_b["line_11d"]
+    )
+    column_b["line_6a"] = column_b["line_11e"]
 
     return column_b
 
