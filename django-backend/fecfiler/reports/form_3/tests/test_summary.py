@@ -158,6 +158,18 @@ class F3ReportSummaryTestCase(TestCase):
             itemized=True,
             report=current_report,
         )
+        # Current report period SA12 transaction
+        create_schedule_a(
+            "JOINT_FUNDRAISING_TRANSFER",
+            self.committee,
+            self.contact_1,
+            "2026-02-01",
+            "650.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=current_report,
+        )
         # Current report period SA11D transaction, memo, should be excluded
         create_schedule_a(
             "CONTRIBUTION_FROM_CANDIDATE",
@@ -302,6 +314,28 @@ class F3ReportSummaryTestCase(TestCase):
             "175.00",
             "GENERAL",
             memo_code=False,
+            itemized=True,
+            report=prior_report,
+        )
+        create_schedule_a(
+            "JOINT_FUNDRAISING_TRANSFER",
+            self.committee,
+            self.contact_1,
+            "2025-02-01",
+            "350.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=prior_report,
+        )
+        create_schedule_a(
+            "INDIVIDUAL_JF_TRANSFER_MEMO",
+            self.committee,
+            self.contact_1,
+            "2025-02-01",
+            "1250.00",
+            "GENERAL",
+            memo_code=True,
             itemized=True,
             report=prior_report,
         )
@@ -471,6 +505,8 @@ class F3ReportSummaryTestCase(TestCase):
         self.assertEqual(summary_a["line_11d"], Decimal("250.00"))
         self.assertEqual(summary_a["line_11e"], Decimal("1400.00"))
 
+        self.assertEqual(summary_a["line_12"], Decimal("650.00"))
+
     def test_calculate_summary_column_b(self):
         f3 = self._create_f3_reports_and_transactions()
         _, summary_b = calculate_summary_columns(f3)
@@ -490,6 +526,8 @@ class F3ReportSummaryTestCase(TestCase):
         self.assertEqual(summary_b["line_11c"], Decimal("350.00"))
         self.assertEqual(summary_b["line_11d"], Decimal("250.00"))
         self.assertEqual(summary_b["line_11e"], Decimal("1700.00"))
+
+        self.assertEqual(summary_b["line_12"], Decimal("1000.00"))
 
     def test_calculate_summary_saves_form_3_fields(self):
         f3 = self._create_f3_reports_and_transactions()

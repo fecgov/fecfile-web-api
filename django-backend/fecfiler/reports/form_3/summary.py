@@ -31,7 +31,7 @@ def calculate_summary(report):
     form_3.L11c_other_political_committees_period = a.get("line_11c", 0)
     form_3.L11d_the_candidate_period = a.get("line_11d", 0)
     form_3.L11e_total_contributions_period = a.get("line_11e", 0)
-    form_3.L12_transfers_from_other_authorized_committees_period = 0
+    form_3.L12_transfers_from_other_authorized_committees_period = a.get("line_12", 0)
     form_3.L13a_loans_made_or_guaranteed_by_the_candidate_period = 0
     form_3.L13b_all_other_loans_period = 0
     form_3.L13c_total_loans_period = 0
@@ -67,7 +67,7 @@ def calculate_summary(report):
     form_3.L11c_other_political_committees_ytd = b.get("line_11c", 0)
     form_3.L11d_the_candidate_ytd = b.get("line_11d", 0)
     form_3.L11e_total_contributions_ytd = b.get("line_11e", 0)
-    form_3.L12_transfers_from_other_authorized_committees_ytd = 0
+    form_3.L12_transfers_from_other_authorized_committees_ytd = b.get("line_12", 0)
     form_3.L13a_loans_made_or_guaranteed_by_the_candidate_ytd = 0
     form_3.L13b_all_other_loans_ytd = 0
     form_3.L13c_total_loans_ytd = 0
@@ -109,6 +109,7 @@ def calculate_summary_column_a(report: Report):
         line_11b=get_line("SA11B"),
         line_11c=get_line("SA11C"),
         line_11d=get_line("SA11D"),
+        line_12=get_line("SA12"),
         line_14=get_line("SA14"),
         line_15=get_line("SA15"),
         line_17=get_line("SB17"),
@@ -150,6 +151,7 @@ def calculate_summary_column_b(report: Report):
         line_11b=get_line("SA11B"),
         line_11c=get_line("SA11C"),
         line_11d=get_line("SA11D"),
+        line_12=get_line("SA12"),
         line_14=get_line("SA14"),
         line_15=get_line("SA15"),
         line_17=get_line("SB17"),
