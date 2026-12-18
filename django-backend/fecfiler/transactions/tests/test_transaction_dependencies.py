@@ -377,6 +377,8 @@ class TransactionDependenciesTestCase(TestCase):
             100,
         )
         long_memo.parent_transaction = long_in_kind_out
+        long_memo.force_itemized = False
+        long_memo.itemized = False
         long_memo.save()
 
         update_parent_purpose_description_for_candidate_in_kind_out(long_memo)
