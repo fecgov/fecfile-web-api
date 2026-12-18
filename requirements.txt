@@ -11,19 +11,19 @@ djangorestframework==3.18.3
 drf-spectacular==0.29.0
 drf-spectacular-sidecar==2026.4.14
 Faker==37.6.0
-git+https://github.com/fecgov/fecfile-validate@2a9e71061e8833ac621cab528381f68011e75fa4#egg=fecfile_validate&subdirectory=fecfile_validate_python
+git+https://github.com/fecgov/fecfile-validate@3bd4b00efa9351ad539151436fce83c821b4f0d2#egg=fecfile_validate&subdirectory=fecfile_validate_python
 github3.py==4.0.1
 GitPython==3.2.1
 gunicorn==27.0.1
 invoke==2.2.0
-jwcrypto==1.6.1
+jwcrypto==1.6.3
 kombu==5.6.2
 psycopg[pool]==3.3.0
 PyJWT==2.15.1
 redis==5.3.1
 requests==2.33.0
 structlog==25.3.0
-zeep==4.3.3
+zeep==5.0.0
 whitenoise==6.12.0
 
 # Pinned

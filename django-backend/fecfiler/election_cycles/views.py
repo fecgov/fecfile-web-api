@@ -1,6 +1,9 @@
 from .models import ElectionCycle
 from .serializers import ElectionCycleSerializer
 from fecfiler.committee_accounts.views import CommitteeOwnedViewMixin
+from fecfiler.transactions.aggregation import (
+    process_aggregation_for_entity_election_cycle,
+)
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.filters import OrderingFilter
@@ -8,10 +11,11 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.status import HTTP_400_BAD_REQUEST
 from fecfiler.reports.form_3.models import Form3
+from django.db import transaction as db_transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils.dateparse import parse_date
 from rest_framework.exceptions import ValidationError
-from datetime import timedelta
+from datetime import timedelta, datetime
 
 
 class ElectionCyclesListPagination(PageNumberPagination):
@@ -52,6 +56,30 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
         "office",
         "election_type",
     ]
+
+    def create(self, request):
+        with db_transaction.atomic():
+            response = super(ModelViewSet, self).create(request)
+            start_date = datetime.fromisoformat(response.data.get("start_date"))
+            end_date = datetime.fromisoformat(response.data.get("end_date"))
+            self.update_election_cycle_aggregates(start_date, end_date)
+        return response
+
+    def update(self, request, pk=None):
+        with db_transaction.atomic():
+            instance = self.get_object()
+            response = super(ModelViewSet, self).update(request, pk)
+            instance.refresh_from_db()
+            self.update_election_cycle_aggregates(instance.start_date, instance.end_date)
+        return response
+
+    def update_election_cycle_aggregates(self, start_date, end_date):
+        committee_uuid = self.get_committee_uuid()
+        process_aggregation_for_entity_election_cycle(
+            committee_uuid,
+            start_date,
+            end_date,
+        )
 
     @action(detail=False, methods=["get"], url_path="check-overlap")
     def check_overlap(self, request):

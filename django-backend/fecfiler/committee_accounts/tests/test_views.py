@@ -138,6 +138,16 @@ class CommitteeMemberViewSetTest(FecfilerViewSetTest):
         self.assertEqual(response.data["email"], "test_user_0001@fec.gov")
         self.assertEqual(response.data["is_active"], True)
 
+    def test_committee_member_post_request_disallowed(self):
+        post_data = {
+            "role": Membership.CommitteeRole.MANAGER,
+        }
+        response = self.send_nonviewset_post_request(
+            "/api/v1/committee-members/",
+            post_data
+        )
+        self.assertEqual(response.status_code, 405)
+
     def test_add_membership_requires_correct_parameters(self):
         post_data = {
             "role": Membership.CommitteeRole.COMMITTEE_ADMINISTRATOR,
