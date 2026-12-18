@@ -333,6 +333,7 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
     def _update_form3_election_cycles(self, reports):
         election_cycles = list(self.get_queryset().order_by("start_date"))
         form3s_to_update = []
+        reports_to_update = []
 
         for report in reports:
             if report.coverage_from_date is None or report.coverage_through_date is None:
@@ -355,12 +356,14 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
             report.form_3.election_cycle = election_cycle
             report.form_3.next_election_cycle = next_election_cycle
             form3s_to_update.append(report.form_3)
+            reports_to_update.append(report)
 
         if form3s_to_update:
             Form3.objects.bulk_update(
                 form3s_to_update,
                 ["election_cycle", "next_election_cycle"],
             )
+            Report.mark_calculations_dirty(reports_to_update)
 
     def _update_aggregates_for_cycles(self, saved_cycles):
         processed_ranges = set()
