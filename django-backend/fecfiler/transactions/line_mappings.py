@@ -70,6 +70,14 @@ LINE_MAPPINGS_BY_FORM_AND_LINE = {
         "PARTY_IN_KIND_OUT",
     ],
     ("form_3_id", "SB18"): ["TRANSFER_TO_OTHER_AUTHORIZED_COMMITTEES"],
+    ("form_3_id", "SB20B"): [
+        "REFUND_PARTY_CONTRIBUTION_VOID",
+        "REFUND_PARTY_CONTRIBUTION",
+    ],
+    ("form_3_id", "SB20C"): [
+        "REFUND_PAC_CONTRIBUTION_VOID",
+        "REFUND_PAC_CONTRIBUTION",
+    ],
     ("form_3_id", "SB21"): [
         "OTHER_DISBURSEMENT",
         "OTHER_DISBURSEMENT_VOID",

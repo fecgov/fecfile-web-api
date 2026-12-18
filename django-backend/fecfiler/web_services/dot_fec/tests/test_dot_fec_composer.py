@@ -230,6 +230,138 @@ class DotFECSerializerTestCase(TestCase):
         self.assertEqual(expenditure_row[0], "SB17")
         self.assertEqual(expenditure_row[17], "G2024")
 
+    def test_form3_pac_refund_and_void_dot_fec_serialization(self):
+        pac = create_test_committee_contact(
+            "Test PAC",
+            "C00654321",
+            self.committee.id,
+            {
+                "street_1": "100 PAC Way",
+                "street_2": "Suite 5",
+                "city": "Washington",
+                "state": "DC",
+                "zip": "20001",
+            },
+        )
+        refund = create_schedule_b(
+            "REFUND_PAC_CONTRIBUTION",
+            self.committee,
+            pac,
+            "2024-02-05",
+            "50.00",
+            "GENERAL",
+            report=self.f3,
+        )
+        refund.schedule_b.election_code = "O2026"
+        refund.schedule_b.election_other_description = "Special Caucus"
+        refund.schedule_b.category_code = "001"
+        refund.schedule_b.save()
+
+        refund_void = create_schedule_b(
+            "REFUND_PAC_CONTRIBUTION_VOID",
+            self.committee,
+            pac,
+            "2024-02-06",
+            "-50.00",
+            "GENERAL",
+            report=self.f3,
+        )
+        refund_void.schedule_b.election_code = "P2026"
+        refund_void.schedule_b.expenditure_purpose_descrip = "Void"
+        refund_void.schedule_b.save()
+
+        rows = [
+            row.split(FS_STR)
+            for row in compose_dot_fec(self.f3.id).split(CRLF_STR)
+            if row
+        ]
+        refund_row = next(row for row in rows if row[2] == refund.transaction_id)
+        void_row = next(row for row in rows if row[2] == refund_void.transaction_id)
+
+        self.assertEqual(refund_row[0], "SB20C")
+        self.assertEqual(refund_row[5], "COM")
+        self.assertEqual(refund_row[6], "Test PAC")
+        self.assertEqual(refund_row[12], "100 PAC Way")
+        self.assertEqual(refund_row[13], "Suite 5")
+        self.assertEqual(refund_row[14], "Washington")
+        self.assertEqual(refund_row[15], "DC")
+        self.assertEqual(refund_row[16], "20001")
+        self.assertEqual(refund_row[17], "O2026")
+        self.assertEqual(refund_row[18], "Special Caucus")
+        self.assertEqual(refund_row[19], "20240205")
+        self.assertEqual(refund_row[20], "50.00")
+        self.assertEqual(refund_row[22], "")
+        self.assertEqual(refund_row[23], "001")
+        self.assertEqual(refund_row[24], "C00654321")
+        self.assertEqual(refund_row[25], "Test PAC")
+
+        self.assertEqual(void_row[0], "SB20C")
+        self.assertEqual(void_row[5], "COM")
+        self.assertEqual(void_row[17], "P2026")
+        self.assertEqual(void_row[18], "")
+        self.assertEqual(void_row[19], "20240206")
+        self.assertEqual(void_row[20], "-50.00")
+        self.assertEqual(void_row[22], "Void")
+        self.assertEqual(void_row[24], "C00654321")
+        self.assertEqual(void_row[25], "Test PAC")
+
+    def test_form3x_pac_refund_and_void_dot_fec_serialization(self):
+        pac = create_test_committee_contact(
+            "F3X PAC",
+            "C00765432",
+            self.committee.id,
+            {
+                "street_1": "200 F3X Ave",
+                "city": "Arlington",
+                "state": "VA",
+                "zip": "22201",
+            },
+        )
+        refund = create_schedule_b(
+            "REFUND_PAC_CONTRIBUTION",
+            self.committee,
+            pac,
+            "2024-01-10",
+            "75.00",
+            "GENERAL",
+            report=self.f3x,
+        )
+        refund_void = create_schedule_b(
+            "REFUND_PAC_CONTRIBUTION_VOID",
+            self.committee,
+            pac,
+            "2024-01-11",
+            "-75.00",
+            "GENERAL",
+            report=self.f3x,
+        )
+        refund_void.schedule_b.expenditure_purpose_descrip = "Void"
+        refund_void.schedule_b.save()
+
+        rows = [
+            row.split(FS_STR)
+            for row in compose_dot_fec(self.f3x.id).split(CRLF_STR)
+            if row
+        ]
+        refund_row = next(row for row in rows if row[2] == refund.transaction_id)
+        void_row = next(row for row in rows if row[2] == refund_void.transaction_id)
+
+        self.assertEqual(refund_row[0], "SB28C")
+        self.assertEqual(refund_row[17], "")
+        self.assertEqual(refund_row[18], "")
+        self.assertEqual(refund_row[20], "75.00")
+        self.assertEqual(refund_row[22], "")
+        self.assertEqual(refund_row[24], "C00765432")
+        self.assertEqual(refund_row[25], "F3X PAC")
+
+        self.assertEqual(void_row[0], "SB28C")
+        self.assertEqual(void_row[17], "")
+        self.assertEqual(void_row[18], "")
+        self.assertEqual(void_row[20], "-75.00")
+        self.assertEqual(void_row[22], "Void")
+        self.assertEqual(void_row[24], "C00765432")
+        self.assertEqual(void_row[25], "F3X PAC")
+
     @patch("fecfiler.web_services.dot_fec.dot_fec_composer.FEC_FORMAT_VERSION", None)
     def test_missing_fec_format_version_raises_error(self):
         with self.assertRaises(ImproperlyConfigured) as cm:
