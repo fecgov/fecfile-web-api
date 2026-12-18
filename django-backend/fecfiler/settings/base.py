@@ -199,9 +199,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 MIGRATION_LINTER_OVERRIDE_MAKEMIGRATIONS = True
 
 FECFILE_GITHUB_TOKEN = env.get_credential("FECFILE_GITHUB_TOKEN")
-DISABLE_FEEDBACK_ISSUES = get_boolean_from_string(
-    env.get_credential("DISABLE_FEEDBACK_ISSUES", "False")
-)
 
 AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
@@ -626,3 +623,6 @@ ENABLE_RESTRICTED_COMMANDS = get_boolean_from_string(
 )
 
 E2E_TEST = get_boolean_from_string(env.get_credential("E2E_TEST", "False"))
+DISABLE_FEEDBACK_ISSUES = E2E_TEST or get_boolean_from_string(
+    env.get_credential("DISABLE_FEEDBACK_ISSUES", "False")
+)
