@@ -1,6 +1,7 @@
 from .models import Report
 from rest_framework.serializers import (
     BooleanField,
+    PrimaryKeyRelatedField,
     SerializerMethodField,
     ModelSerializer,
     CharField,
@@ -17,6 +18,8 @@ from fecfiler.contacts.serializers import (
     ContactCommitteeValidationMixin,
     ContactSerializer,
 )
+from fecfiler.election_cycles.serializers import ElectionCycleSerializer
+from fecfiler.election_cycles.models import ElectionCycle
 from fecfiler.validation.serializers import FecSchemaValidatorSerializerMixin
 from fecfiler.reports.form_3.models import Form3
 from fecfiler.reports.form_3x.models import Form3X
@@ -37,8 +40,29 @@ COVERAGE_DATE_REPORT_CODE_COLLISION = ValidationError(
 
 
 class ReportForm3Serializer(ModelSerializer):
+    election_cycle = ElectionCycleSerializer(read_only=True)
+    election_cycle_id = PrimaryKeyRelatedField(
+        source="election_cycle",
+        queryset=ElectionCycle.objects.all(),
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
+
+    next_election_cycle = ElectionCycleSerializer(read_only=True)
+    next_election_cycle_id = PrimaryKeyRelatedField(
+        source="next_election_cycle",
+        queryset=ElectionCycle.objects.all(),
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
+
     class Meta:
-        fields = [f.name for f in Form3._meta.get_fields() if f.name not in ["report"]]
+        fields = [f.name for f in Form3._meta.get_fields() if f.name != "report"] + [
+            "election_cycle_id",
+            "next_election_cycle_id",
+        ]
         model = Form3
 
 
@@ -222,13 +246,7 @@ class ReportCommitteeValidationMixin:
                 id=report_id, committee_account=committee_account
             ).exists()
             if not exists:
-                raise ValidationError(
-                    {
-                        "report_id": (
-                            "Invalid report_id or report."
-                        )
-                    }
-                )
+                raise ValidationError({"report_id": ("Invalid report_id or report.")})
 
         report_ids = data.get("report_ids", [])
         if report_ids:
@@ -239,7 +257,5 @@ class ReportCommitteeValidationMixin:
 
             if valid_count != len(unique_ids):
                 raise ValidationError(
-                    {
-                        "report_ids": "One or more report_ids are invalid"
-                    }
+                    {"report_ids": "One or more report_ids are invalid"}
                 )

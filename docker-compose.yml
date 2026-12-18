@@ -51,10 +51,10 @@ services:
       S3_STORAGE_BUCKET_NAME:
       S3_REGION:
       CELERY_WORKER_STORAGE: local
-      MOCK_EFO_FILING: True
+      MOCK_EFO_FILING: "${MOCK_EFO_FILING:-True}"
       EFO_FILING_API: https://efoservices.stage.efo.fec.gov
-      EFO_FILING_API_KEY:
-      FEC_AGENCY_ID:
+      EFO_FILING_API_KEY: "${EFO_FILING_API_KEY}"
+      FEC_AGENCY_ID: FEC
       OUTPUT_TEST_INFO_IN_DOT_FEC:
       LOG_FORMAT:
       ENABLE_PL_SQL_LOGGING: False # Django DEBUG base.py setting must also be set to True to see SQL output
@@ -107,10 +107,10 @@ services:
       S3_STORAGE_BUCKET_NAME:
       S3_REGION:
       CELERY_WORKER_STORAGE: local
-      MOCK_EFO_FILING: True
+      MOCK_EFO_FILING: "${MOCK_EFO_FILING:-True}"
       EFO_FILING_API: https://efoservices.stage.efo.fec.gov
-      EFO_FILING_API_KEY:
-      FEC_AGENCY_ID:
+      EFO_FILING_API_KEY: "${EFO_FILING_API_KEY}"
+      FEC_AGENCY_ID: FEC
       OUTPUT_TEST_INFO_IN_DOT_FEC:
       LOG_FORMAT:
       ENABLE_PL_SQL_LOGGING: False # Django DEBUG base.py setting must also be set to True to see SQL output
@@ -164,10 +164,10 @@ services:
       SES_REGION:
       SES_DOMAIN:
       CELERY_WORKER_STORAGE: local
-      MOCK_EFO_FILING: True
+      MOCK_EFO_FILING: "${MOCK_EFO_FILING:-True}"
       EFO_FILING_API: https://efoservices.stage.efo.fec.gov
-      EFO_FILING_API_KEY:
-      FEC_AGENCY_ID:
+      EFO_FILING_API_KEY: "${EFO_FILING_API_KEY}"
+      FEC_AGENCY_ID: FEC
       OUTPUT_TEST_INFO_IN_DOT_FEC:
       PRODUCTION_OPEN_FEC_API: https://api.open.fec.gov/v1/
       PRODUCTION_OPEN_FEC_API_KEY: DEMO_KEY

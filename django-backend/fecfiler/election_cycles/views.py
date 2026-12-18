@@ -1,6 +1,9 @@
 from .models import ElectionCycle
 from .serializers import ElectionCycleSerializer
 from fecfiler.committee_accounts.views import CommitteeOwnedViewMixin
+from fecfiler.transactions.aggregation import (
+    process_aggregation_for_entity_election_cycle,
+)
 from rest_framework.viewsets import ModelViewSet
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.filters import OrderingFilter
@@ -11,11 +14,11 @@ from fecfiler.reports.form_3.models import Form3
 from django.db.models import Exists, OuterRef, Q
 from django.utils.dateparse import parse_date
 from fecfiler.reports.models import Report
-from datetime import timedelta
 from fecfiler.reports.report_code_label import report_code_label_mapping
-from django.db import transaction
+from django.db.transaction import atomic
 from rest_framework.exceptions import ValidationError
 from rest_framework.status import HTTP_200_OK
+from datetime import timedelta, datetime
 
 
 class ElectionCyclesListPagination(PageNumberPagination):
@@ -64,34 +67,8 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
         if not isinstance(proposed_cycles, list) or not proposed_cycles:
             raise ValidationError({"cycles": "At least one election cycle is required."})
 
-        # Separate new cycles from existing cycles.
-        existing_cycles = [
-            cycle
-            for cycle in proposed_cycles
-            if not str(cycle.get("id", "")).startswith("temp")
-        ]
-
-        existing_ids = [cycle.get("id") for cycle in existing_cycles]
-
-        if None in existing_ids or len(existing_ids) != len(set(existing_ids)):
-            raise ValidationError({"cycles": "Invalid or duplicate election cycle IDs."})
-
-        with transaction.atomic():
-            queryset = self.get_queryset()
-
-            # Lock and retrieve the existing cycles. This also ensures that
-            # submitted IDs belong to the current committee.
-            existing_by_id = {
-                str(cycle.id): cycle
-                for cycle in queryset.select_for_update().filter(id__in=existing_ids)
-            }
-
-            if len(existing_by_id) != len(existing_ids):
-                raise ValidationError(
-                    {"cycles": "One or more election cycles could not be found."}
-                )
-
-            # Capture affected reports before changing the election cycles.
+        with atomic():
+            existing_by_id, existing_ids = self._get_existing_cycles(proposed_cycles)
             reports = list(
                 Report.objects.filter(
                     Q(form_3__election_cycle_id__in=existing_ids)
@@ -101,67 +78,30 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
                 .distinct()
             )
 
-            # Create new cycles and update existing cycles.
-            saved_cycles = []
-
-            for cycle_data in proposed_cycles:
-                cycle_data = cycle_data.copy()
-                cycle_id = str(cycle_data.pop("id", ""))
-
-                if cycle_id.startswith("temp"):
-                    serializer = self.get_serializer(data=cycle_data)
-                    serializer.is_valid(raise_exception=True)
-                    self.perform_create(serializer)
-                else:
-                    instance = existing_by_id[cycle_id]
-                    serializer = self.get_serializer(
-                        instance,
-                        data=cycle_data,
-                    )
-                    serializer.is_valid(raise_exception=True)
-                    self.perform_update(serializer)
-
-                saved_cycles.append(serializer.instance)
-
-            # Retrieve the final election-cycle state after all changes.
-            election_cycles = list(self.get_queryset().order_by("start_date"))
-
-            # Recalculate the election-cycle associations for affected reports.
-            form3s_to_update = []
-
-            for report in reports:
-                if (
-                    report.coverage_from_date is None
-                    or report.coverage_through_date is None
-                ):
-                    raise ValidationError(
-                        f"Report {report.report_code} has incomplete coverage dates."
-                    )
-
-                election_cycle, next_election_cycle = get_election_cycles_for_coverage(
-                    report.coverage_from_date,
-                    report.coverage_through_date,
-                    election_cycles,
-                )
-
-                if election_cycle is None:
-                    raise ValidationError(f"""Report {report.report_code} is no longer
-                        covered by election cycles.""")
-
-                report.form_3.election_cycle = election_cycle
-                report.form_3.next_election_cycle = next_election_cycle
-                form3s_to_update.append(report.form_3)
-
-            if form3s_to_update:
-                Form3.objects.bulk_update(
-                    form3s_to_update,
-                    ["election_cycle", "next_election_cycle"],
-                )
+            saved_cycles = self._save_cycles(proposed_cycles, existing_by_id)
+            self._update_form3_election_cycles(reports)
+            self._update_aggregates_for_cycles(saved_cycles)
 
         return Response(
             self.get_serializer(saved_cycles, many=True).data,
             status=HTTP_200_OK,
         )
+
+    def create(self, request):
+        with atomic():
+            response = super(ModelViewSet, self).create(request)
+            start_date = datetime.fromisoformat(response.data.get("start_date"))
+            end_date = datetime.fromisoformat(response.data.get("end_date"))
+            self._update_election_cycle_aggregates(start_date, end_date)
+        return response
+
+    def update(self, request, pk=None):
+        with atomic():
+            instance = self.get_object()
+            response = super(ModelViewSet, self).update(request, pk)
+            instance.refresh_from_db()
+            self._update_election_cycle_aggregates(instance.start_date, instance.end_date)
+        return response
 
     @action(detail=False, methods=["get"], url_path="check-overlap")
     def check_overlap(self, request):
@@ -339,6 +279,105 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
                 "valid": not invalid_reports,
                 "invalid_reports": invalid_reports,
             }
+        )
+
+    def _get_existing_cycles(self, proposed_cycles):
+        existing_cycles = [
+            cycle
+            for cycle in proposed_cycles
+            if not str(cycle.get("id", "")).startswith("temp")
+        ]
+
+        existing_ids = [cycle.get("id") for cycle in existing_cycles]
+
+        if None in existing_ids or len(existing_ids) != len(set(existing_ids)):
+            raise ValidationError({"cycles": "Invalid or duplicate election cycle IDs."})
+
+        existing_by_id = {
+            str(cycle.id): cycle
+            for cycle in self.get_queryset()
+            .select_for_update()
+            .filter(id__in=existing_ids)
+        }
+
+        if len(existing_by_id) != len(existing_ids):
+            raise ValidationError(
+                {"cycles": "One or more election cycles could not be found."}
+            )
+
+        return existing_by_id, existing_ids
+
+    def _save_cycles(self, proposed_cycles, existing_by_id):
+        saved_cycles = []
+
+        for cycle_data in proposed_cycles:
+            cycle_data = cycle_data.copy()
+            cycle_id = str(cycle_data.pop("id", ""))
+
+            if cycle_id.startswith("temp"):
+                serializer = self.get_serializer(data=cycle_data)
+                serializer.is_valid(raise_exception=True)
+                self.perform_create(serializer)
+            else:
+                serializer = self.get_serializer(
+                    existing_by_id[cycle_id],
+                    data=cycle_data,
+                )
+                serializer.is_valid(raise_exception=True)
+                self.perform_update(serializer)
+
+            saved_cycles.append(serializer.instance)
+
+        return saved_cycles
+
+    def _update_form3_election_cycles(self, reports):
+        election_cycles = list(self.get_queryset().order_by("start_date"))
+        form3s_to_update = []
+
+        for report in reports:
+            if report.coverage_from_date is None or report.coverage_through_date is None:
+                raise ValidationError(
+                    f"Report {report.report_code} has incomplete coverage dates."
+                )
+
+            election_cycle, next_election_cycle = get_election_cycles_for_coverage(
+                report.coverage_from_date,
+                report.coverage_through_date,
+                election_cycles,
+            )
+
+            if election_cycle is None:
+                raise ValidationError(
+                    f"Report {report.report_code} is no longer "
+                    "covered by election cycles."
+                )
+
+            report.form_3.election_cycle = election_cycle
+            report.form_3.next_election_cycle = next_election_cycle
+            form3s_to_update.append(report.form_3)
+
+        if form3s_to_update:
+            Form3.objects.bulk_update(
+                form3s_to_update,
+                ["election_cycle", "next_election_cycle"],
+            )
+
+    def _update_aggregates_for_cycles(self, saved_cycles):
+        processed_ranges = set()
+
+        for cycle in saved_cycles:
+            date_range = (cycle.start_date, cycle.end_date)
+
+            if date_range not in processed_ranges:
+                self._update_election_cycle_aggregates(*date_range)
+                processed_ranges.add(date_range)
+
+    def _update_election_cycle_aggregates(self, start_date, end_date):
+        committee_uuid = self.get_committee_uuid()
+        process_aggregation_for_entity_election_cycle(
+            committee_uuid,
+            start_date,
+            end_date,
         )
 
 
