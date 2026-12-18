@@ -1,8 +1,11 @@
+from types import SimpleNamespace
+
 from decimal import Decimal
 from datetime import date
 from rest_framework import status
 from rest_framework.test import APIClient
 from fecfiler.committee_accounts.models import CommitteeAccount
+from fecfiler.election_cycles.views import ElectionCyclesListPagination
 from fecfiler.user.models import User
 from fecfiler.contacts.models import Contact, ContactType
 from fecfiler.transactions.models import Transaction, ScheduleA
@@ -56,6 +59,14 @@ class ElectionCyclesViewSetTestCase(FecfilerViewSetTest):
         self.assertEqual(result["id"], str(self.cycle_1.id))
         self.assertIn("has_form3", result)
         self.assertFalse(result["has_form3"])
+
+    def test_page_size_defaults_and_is_capped(self):
+        pagination = ElectionCyclesListPagination()
+        self.assertEqual(pagination.get_page_size(SimpleNamespace(query_params={})), 10)
+        self.assertEqual(
+            pagination.get_page_size(SimpleNamespace(query_params={"page_size": "1000"})),
+            100,
+        )
 
     def test_retrieve_election_cycle(self):
         response = self.client.get(f"/api/v1/election-cycles/{self.cycle_1.id}/")
