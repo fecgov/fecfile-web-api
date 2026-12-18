@@ -273,6 +273,10 @@ class ElectionCyclesViewSet(CommitteeOwnedViewMixin, ModelViewSet):
                         "coverage_through_date": report.coverage_through_date,
                     }
                 )
+        invalid_reports.sort(
+            key=lambda report: report["coverage_from_date"],
+            reverse=True,
+        )
 
         return Response(
             {
