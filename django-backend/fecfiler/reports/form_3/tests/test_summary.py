@@ -158,6 +158,18 @@ class F3ReportSummaryTestCase(TestCase):
             itemized=True,
             report=current_report,
         )
+        # Current report period SA12 transaction
+        create_schedule_a(
+            "JOINT_FUNDRAISING_TRANSFER",
+            self.committee,
+            self.contact_1,
+            "2026-02-01",
+            "650.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=current_report,
+        )
         # Current report period SA11D transaction, memo, should be excluded
         create_schedule_a(
             "CONTRIBUTION_FROM_CANDIDATE",
@@ -283,6 +295,50 @@ class F3ReportSummaryTestCase(TestCase):
             memo_code=False,
             report=prior_report,
         )
+        create_schedule_a(
+            "PARTY_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2025-02-01",
+            "125.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=prior_report,
+        )
+        create_schedule_a(
+            "PAC_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2025-02-01",
+            "175.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=prior_report,
+        )
+        create_schedule_a(
+            "JOINT_FUNDRAISING_TRANSFER",
+            self.committee,
+            self.contact_1,
+            "2025-02-01",
+            "350.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=prior_report,
+        )
+        create_schedule_a(
+            "INDIVIDUAL_JF_TRANSFER_MEMO",
+            self.committee,
+            self.contact_1,
+            "2025-02-01",
+            "1250.00",
+            "GENERAL",
+            memo_code=True,
+            itemized=True,
+            report=prior_report,
+        )
         # Earlier in election cycle with Memo Code checked (excluded)
         create_schedule_a(
             "OFFSET_TO_OPERATING_EXPENDITURES",
@@ -349,6 +405,28 @@ class F3ReportSummaryTestCase(TestCase):
             memo_code=False,
             report=prior_report,
         )
+        create_schedule_a(
+            "INDIVIDUAL_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2024-11-05",
+            "500.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=prior_report,
+        )
+        create_schedule_a(
+            "INDIVIDUAL_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2024-11-05",
+            "200.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=False,
+            report=prior_report,
+        )
         # After report coverage period end date (excluded from Column B)
         create_schedule_a(
             "OFFSET_TO_OPERATING_EXPENDITURES",
@@ -382,6 +460,28 @@ class F3ReportSummaryTestCase(TestCase):
             memo_code=False,
             report=future_report,
         )
+        create_schedule_a(
+            "INDIVIDUAL_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2026-04-01",
+            "500.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=True,
+            report=future_report,
+        )
+        create_schedule_a(
+            "INDIVIDUAL_RECEIPT",
+            self.committee,
+            self.contact_1,
+            "2026-04-01",
+            "200.00",
+            "GENERAL",
+            memo_code=False,
+            itemized=False,
+            report=future_report,
+        )
 
         return current_report
 
@@ -405,6 +505,8 @@ class F3ReportSummaryTestCase(TestCase):
         self.assertEqual(summary_a["line_11d"], Decimal("250.00"))
         self.assertEqual(summary_a["line_11e"], Decimal("1400.00"))
 
+        self.assertEqual(summary_a["line_12"], Decimal("650.00"))
+
     def test_calculate_summary_column_b(self):
         f3 = self._create_f3_reports_and_transactions()
         _, summary_b = calculate_summary_columns(f3)
@@ -415,6 +517,17 @@ class F3ReportSummaryTestCase(TestCase):
         self.assertEqual(summary_b["line_15"], Decimal("1151.00"))
         self.assertEqual(summary_b["line_17"], Decimal("725.50"))
         self.assertEqual(summary_b["line_7a"], Decimal("725.50"))
+
+        self.assertEqual(summary_b["line_6a"], Decimal("1700.00"))
+        self.assertEqual(summary_b["line_11ai"], Decimal("500.00"))
+        self.assertEqual(summary_b["line_11aii"], Decimal("200.00"))
+        self.assertEqual(summary_b["line_11aiii"], Decimal("700.00"))
+        self.assertEqual(summary_b["line_11b"], Decimal("400.00"))
+        self.assertEqual(summary_b["line_11c"], Decimal("350.00"))
+        self.assertEqual(summary_b["line_11d"], Decimal("250.00"))
+        self.assertEqual(summary_b["line_11e"], Decimal("1700.00"))
+
+        self.assertEqual(summary_b["line_12"], Decimal("1000.00"))
 
     def test_calculate_summary_saves_form_3_fields(self):
         f3 = self._create_f3_reports_and_transactions()
