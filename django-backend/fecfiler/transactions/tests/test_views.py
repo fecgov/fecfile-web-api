@@ -1499,7 +1499,7 @@ class TransactionViewsTestCase(FecfilerViewSetTest):
             parent_id=jf_transfer.id,
         )
         partnership_memo.schedule_a.contribution_purpose_descrip = (
-            "JF Memo: (See Partnership Attribution(s) below)"
+            "See Partnership Attribution(s) below"
         )
         partnership_memo.schedule_a.save()
         partnership_attribution_memo = create_schedule_a(
@@ -1518,7 +1518,7 @@ class TransactionViewsTestCase(FecfilerViewSetTest):
         )
         self.assertEqual(
             response.data["contribution_purpose_descrip"],
-            "JF Memo: (See Partnership Attribution(s) below)",
+            "See Partnership Attribution(s) below",
         )
 
         # If we delete the attribution memo, the parent memo should be updated
@@ -1538,7 +1538,7 @@ class TransactionViewsTestCase(FecfilerViewSetTest):
         )
         self.assertEqual(
             response.data["contribution_purpose_descrip"],
-            "JF Memo: (Partnership attributions do not meet itemization threshold)",
+            "Partnership attributions do not meet itemization threshold",
         )
 
     def test_update_itemization_status_on_child(self):
