@@ -1,5 +1,6 @@
 import json
 from copy import deepcopy
+from types import SimpleNamespace
 from unittest.mock import patch, Mock
 import uuid
 
@@ -7,7 +8,7 @@ from django.test import tag
 from ..models import Contact
 from ..shared_models import ContactType
 from fecfiler.committee_accounts.models import CommitteeAccount
-from ..views import ContactViewSet, DeletedContactsViewSet
+from ..views import ContactListPagination, ContactViewSet, DeletedContactsViewSet
 from .utils import create_test_individual_contact
 from fecfiler.shared.viewset_test import FecfilerViewSetTest
 
@@ -450,6 +451,16 @@ class ContactViewSetTest(FecfilerViewSetTest):
             "list",
         )
         self.assertEqual(len(response.data["results"]), 10)
+
+    def test_page_size_defaults_and_is_capped(self):
+        pagination = ContactListPagination()
+        self.assertEqual(pagination.get_page_size(SimpleNamespace(query_params={})), 10)
+        self.assertEqual(
+            pagination.get_page_size(
+                SimpleNamespace(query_params={"page_size": "1000"})
+            ),
+            100,
+        )
 
     def test_list_no_pagination(self):
         response = self.send_viewset_get_request(
