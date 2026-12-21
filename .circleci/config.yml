@@ -67,7 +67,6 @@ jobs:
           working_directory: ~/project/django-backend/
           environment:
             E2E_TEST: "True"
-            DISABLE_FEEDBACK_ISSUES: "True"
 
       - run:
           name: Combine coverage data
