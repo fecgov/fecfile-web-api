@@ -623,3 +623,6 @@ ENABLE_RESTRICTED_COMMANDS = get_boolean_from_string(
 )
 
 E2E_TEST = get_boolean_from_string(env.get_credential("E2E_TEST", "False"))
+DISABLE_FEEDBACK_ISSUES = E2E_TEST or get_boolean_from_string(
+    env.get_credential("DISABLE_FEEDBACK_ISSUES", "False")
+)
