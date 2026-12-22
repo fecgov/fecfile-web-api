@@ -202,10 +202,12 @@ class TransactionItemizationTestCase(TestCase):
             txn.aggregate = Decimal("200.01")
             self.assertTrue(calculate_itemization(txn))
 
-    def test_refund_pac_contribution_itemized_regardless_of_amount(self):
+    def test_refund_pac_and_party_contribution_itemized_regardless_of_amount(self):
         for txn_type, amount in [
             ("REFUND_PAC_CONTRIBUTION", "50.00"),
             ("REFUND_PAC_CONTRIBUTION_VOID", "-50.00"),
+            ("REFUND_PARTY_CONTRIBUTION", "50.00"),
+            ("REFUND_PARTY_CONTRIBUTION_VOID", "-50.00"),
         ]:
             txn = create_schedule_b(
                 txn_type,
