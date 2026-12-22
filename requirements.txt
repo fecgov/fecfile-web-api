@@ -11,7 +11,7 @@ djangorestframework==3.18.3
 drf-spectacular==0.29.0
 drf-spectacular-sidecar==2026.4.14
 Faker==37.6.0
-git+https://github.com/fecgov/fecfile-validate@6d4258d3728eef2743a67c01159dfba7f8a416d3#egg=fecfile_validate&subdirectory=fecfile_validate_python
+git+https://github.com/fecgov/fecfile-validate@3bd4b00efa9351ad539151436fce83c821b4f0d2#egg=fecfile_validate&subdirectory=fecfile_validate_python
 github3.py==4.0.1
 GitPython==3.2.1
 gunicorn==27.0.1
