@@ -78,7 +78,7 @@ class TransactionDependenciesTestCase(TestCase):
         )
 
     def test_jf_partnership_memo(self):
-        """Test the full process of updating the description for a JF partnership memo"""
+        """Test that Tier 1 JF update does not add a prefix to JF partnership memo"""
         jf_transfer = create_schedule_a(
             "JOINT_FUNDRAISING_TRANSFER",
             self.committee,
@@ -93,20 +93,22 @@ class TransactionDependenciesTestCase(TestCase):
             "2020-01-01",
             100,
         )
+        partnership_memo.schedule_a.contribution_purpose_descrip = (
+            "Partnership attributions do not meet itemization threshold"
+        )
+        partnership_memo.schedule_a.save()
         partnership_memo.parent_transaction = jf_transfer
         partnership_memo.save()
-        self.assertIsNone(partnership_memo.schedule_a.contribution_purpose_descrip)
         update_dependent_children(jf_transfer)
         partnership_memo.refresh_from_db()
         self.assertEqual(
             partnership_memo.schedule_a.contribution_purpose_descrip,
-            "JF Memo: Parent Contact"
-            + " (Partnership attributions do not meet itemization threshold)",
+            "Partnership attributions do not meet itemization threshold",
         )
 
     def test_jf_partnership_memo_with_attribution(self):
-        """Test the full process of updating the description
-        for a JF partnership memo with an attribution"""
+        """Test Tier 1 JF update leaves Tier 2 partnership memo unchanged
+        and updates Tier 3"""
         jf_transfer = create_schedule_a(
             "JOINT_FUNDRAISING_TRANSFER",
             self.committee,
@@ -121,6 +123,10 @@ class TransactionDependenciesTestCase(TestCase):
             "2020-01-01",
             100,
         )
+        partnership_memo.schedule_a.contribution_purpose_descrip = (
+            "See Partnership Attribution(s) below"
+        )
+        partnership_memo.schedule_a.save()
         partnership_memo.parent_transaction = jf_transfer
         partnership_memo.save()
         attribution_memo = create_schedule_a(
@@ -132,14 +138,13 @@ class TransactionDependenciesTestCase(TestCase):
         )
         attribution_memo.parent_transaction = partnership_memo
         attribution_memo.save()
-        self.assertIsNone(partnership_memo.schedule_a.contribution_purpose_descrip)
         self.assertIsNone(attribution_memo.schedule_a.contribution_purpose_descrip)
         update_dependent_children(jf_transfer)
         partnership_memo.refresh_from_db()
         attribution_memo.refresh_from_db()
         self.assertEqual(
             partnership_memo.schedule_a.contribution_purpose_descrip,
-            "JF Memo: Parent Contact (See Partnership Attribution(s) below)",
+            "See Partnership Attribution(s) below",
         )
         self.assertEqual(
             attribution_memo.schedule_a.contribution_purpose_descrip,
@@ -178,15 +183,14 @@ class TransactionDependenciesTestCase(TestCase):
         partnership_memo.refresh_from_db()
         self.assertEqual(
             partnership_memo.schedule_a.contribution_purpose_descrip,
-            "JF Memo: Parent Contact (See Partnership Attribution(s) below)",
+            "See Partnership Attribution(s) below",
         )
         attribution_memo.delete()
         update_dependent_parent_purpose_description_if_needed(attribution_memo)
         partnership_memo.refresh_from_db()
         self.assertEqual(
             partnership_memo.schedule_a.contribution_purpose_descrip,
-            "JF Memo: Parent Contact "
-            + "(Partnership attributions do not meet itemization threshold)",
+            "Partnership attributions do not meet itemization threshold",
         )
 
     def test_partnership_receipt(self):
