@@ -51,7 +51,7 @@ def create_or_update_contact(validated_data: dict, contact_key, user_committee_i
 class ContactSerializer(
     serializers.FecSchemaValidatorSerializerMixin, CommitteeOwnedSerializer
 ):
-    id = UUIDField(required=False, read_only=True)
+    id = UUIDField(required=False)
     contact_value = dict(
         COM="Committee",
         IND="Individual",
@@ -138,6 +138,7 @@ class ContactSerializer(
             ]
         ]
         read_only_fields = [
+            "uuid",
             "deleted",
             "created",
             "updated",
