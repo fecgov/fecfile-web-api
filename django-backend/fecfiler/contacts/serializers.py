@@ -35,9 +35,7 @@ def create_or_update_contact(validated_data: dict, contact_key, user_committee_i
                 id=contact_id, committee_account_id=user_committee_id
             ).update(**contact_data)
             if updated == 0:
-                raise ValidationError(
-                    f"Contact {contact_id} could not be found."
-                )
+                raise ValidationError(f"Contact {contact_id} could not be found.")
             contact = Contact.objects.get(
                 id=contact_id, committee_account_id=user_committee_id
             )
@@ -102,17 +100,8 @@ class ContactSerializer(
         return f"Contact_{self.contact_value[data.get('type', None)]}"
 
     def validate(self, data):
-        matches = (
-            Contact.objects.exclude(id=data.get("id"))
-            .filter(committee_account=data.get("committee_account"))
-            .filter(
-                Q(candidate_id=data.get("candidate_id"), candidate_id__isnull=False)
-                | Q(committee_id=data.get("committee_id"), committee_id__isnull=False)
-            )
-            .count()
-        )
-        if matches != 0:
-            raise ValidationError({"fec_id": ["FEC Ids must be unique"]})
+        existing_contact_id = self.instance.id if self.instance else None
+        validate_fec_id_uniqueness(data, existing_contact_id)
         return super().validate(data)
 
     class Meta:
@@ -181,3 +170,17 @@ class ContactCommitteeValidationMixin:
 
         if errors:
             raise ValidationError(errors)
+
+
+def validate_fec_id_uniqueness(contact_data, existing_contact_id=None):
+    matches = (
+        Contact.objects.exclude(id=existing_contact_id)
+        .filter(committee_account=contact_data.get("committee_account"))
+        .filter(
+            Q(candidate_id=contact_data.get("candidate_id"), candidate_id__isnull=False)
+            | Q(committee_id=contact_data.get("committee_id"), committee_id__isnull=False)
+        )
+    )
+
+    if matches.exists():
+        raise ValidationError({"fec_id": ["FEC Ids must be unique"]})
