@@ -5,7 +5,8 @@ from fecfiler.reports.serializers import ReportSerializer
 from fecfiler.contacts.serializers import (
     ContactCommitteeValidationMixin,
     ContactSerializer,
-    create_or_update_contact
+    create_or_update_contact,
+    validate_fec_id_uniqueness,
 )
 from fecfiler.shared.utilities import get_model_data
 from rest_framework.serializers import CharField, DateField, UUIDField
@@ -14,62 +15,62 @@ import structlog
 logger = structlog.get_logger(__name__)
 
 CONTACT_FIELDS = [
-    'affiliated_committee_fec_id',
-    'affiliated_committee_name',
-    'I_candidate_id_number',
-    'I_candidate_last_name',
-    'I_candidate_first_name',
-    'I_candidate_middle_name',
-    'I_candidate_prefix',
-    'I_candidate_suffix',
-    'I_candidate_office',
-    'I_candidate_district',
-    'I_candidate_state',
-    'II_candidate_id_number',
-    'II_candidate_last_name',
-    'II_candidate_first_name',
-    'II_candidate_middle_name',
-    'II_candidate_prefix',
-    'II_candidate_suffix',
-    'II_candidate_office',
-    'II_candidate_district',
-    'II_candidate_state',
-    'III_candidate_id_number',
-    'III_candidate_last_name',
-    'III_candidate_first_name',
-    'III_candidate_middle_name',
-    'III_candidate_prefix',
-    'III_candidate_suffix',
-    'III_candidate_office',
-    'III_candidate_district',
-    'III_candidate_state',
-    'IV_candidate_id_number',
-    'IV_candidate_last_name',
-    'IV_candidate_first_name',
-    'IV_candidate_middle_name',
-    'IV_candidate_prefix',
-    'IV_candidate_suffix',
-    'IV_candidate_office',
-    'IV_candidate_district',
-    'IV_candidate_state',
-    'V_candidate_id_number',
-    'V_candidate_last_name',
-    'V_candidate_first_name',
-    'V_candidate_middle_name',
-    'V_candidate_prefix',
-    'V_candidate_suffix',
-    'V_candidate_office',
-    'V_candidate_district',
-    'V_candidate_state',
+    "affiliated_committee_fec_id",
+    "affiliated_committee_name",
+    "I_candidate_id_number",
+    "I_candidate_last_name",
+    "I_candidate_first_name",
+    "I_candidate_middle_name",
+    "I_candidate_prefix",
+    "I_candidate_suffix",
+    "I_candidate_office",
+    "I_candidate_district",
+    "I_candidate_state",
+    "II_candidate_id_number",
+    "II_candidate_last_name",
+    "II_candidate_first_name",
+    "II_candidate_middle_name",
+    "II_candidate_prefix",
+    "II_candidate_suffix",
+    "II_candidate_office",
+    "II_candidate_district",
+    "II_candidate_state",
+    "III_candidate_id_number",
+    "III_candidate_last_name",
+    "III_candidate_first_name",
+    "III_candidate_middle_name",
+    "III_candidate_prefix",
+    "III_candidate_suffix",
+    "III_candidate_office",
+    "III_candidate_district",
+    "III_candidate_state",
+    "IV_candidate_id_number",
+    "IV_candidate_last_name",
+    "IV_candidate_first_name",
+    "IV_candidate_middle_name",
+    "IV_candidate_prefix",
+    "IV_candidate_suffix",
+    "IV_candidate_office",
+    "IV_candidate_district",
+    "IV_candidate_state",
+    "V_candidate_id_number",
+    "V_candidate_last_name",
+    "V_candidate_first_name",
+    "V_candidate_middle_name",
+    "V_candidate_prefix",
+    "V_candidate_suffix",
+    "V_candidate_office",
+    "V_candidate_district",
+    "V_candidate_state",
 ]
 
 CONTACT_KEYS = [
-    'contact_affiliated',
-    'contact_candidate_I',
-    'contact_candidate_II',
-    'contact_candidate_III',
-    'contact_candidate_IV',
-    'contact_candidate_V',
+    "contact_affiliated",
+    "contact_candidate_I",
+    "contact_candidate_II",
+    "contact_candidate_III",
+    "contact_candidate_IV",
+    "contact_candidate_V",
 ]
 
 
@@ -82,11 +83,17 @@ class Form1MSerializer(ReportSerializer, ContactCommitteeValidationMixin):
     contact_affiliated_id = UUIDField(required=False, allow_null=True)
     contact_candidate_I = ContactSerializer(required=False, allow_null=True)  # noqa: N815
     contact_candidate_I_id = UUIDField(required=False, allow_null=True)  # noqa: N815
-    contact_candidate_II = ContactSerializer(required=False, allow_null=True)  # noqa: N815,E501
+    contact_candidate_II = ContactSerializer(
+        required=False, allow_null=True
+    )  # noqa: N815,E501
     contact_candidate_II_id = UUIDField(required=False, allow_null=True)  # noqa: N815
-    contact_candidate_III = ContactSerializer(required=False, allow_null=True)  # noqa: N815,E501
+    contact_candidate_III = ContactSerializer(
+        required=False, allow_null=True
+    )  # noqa: N815,E501
     contact_candidate_III_id = UUIDField(required=False, allow_null=True)  # noqa: N815
-    contact_candidate_IV = ContactSerializer(required=False, allow_null=True)  # noqa: N815,E501
+    contact_candidate_IV = ContactSerializer(
+        required=False, allow_null=True
+    )  # noqa: N815,E501
     contact_candidate_IV_id = UUIDField(required=False, allow_null=True)  # noqa: N815
     contact_candidate_V = ContactSerializer(required=False, allow_null=True)  # noqa: N815
     contact_candidate_V_id = UUIDField(required=False, allow_null=True)  # noqa: N815
@@ -180,21 +187,23 @@ class Form1MSerializer(ReportSerializer, ContactCommitteeValidationMixin):
 
     def write_contacts(self, validated_data: dict):
         for contact_key in CONTACT_KEYS:
-            create_or_update_contact(validated_data, contact_key,
-                self.context["request"].session["committee_uuid"])
+            create_or_update_contact(
+                validated_data,
+                contact_key,
+                self.context["request"].session["committee_uuid"],
+            )
 
     def validate(self, data):
         self.context["fields_to_ignore"] = self.context.get(
             "fields_to_ignore", ["filer_committee_id_number"]
         )
-        self.validate_contact_committee_ownership(data, [
-            'contact_affiliated',
-            'contact_candidate_I',
-            'contact_candidate_II',
-            'contact_candidate_III',
-            'contact_candidate_IV',
-            'contact_candidate_V'
-        ])
+        self.validate_contact_committee_ownership(data, CONTACT_KEYS)
+
+        for contact_key in CONTACT_KEYS:
+            contact_data = data.get(contact_key, None)
+            if contact_data:
+                contact_id = data.get(contact_key + "_id", None)
+                validate_fec_id_uniqueness(contact_data, contact_id)
 
         return super().validate(data)
 
