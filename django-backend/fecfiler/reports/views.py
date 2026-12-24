@@ -29,6 +29,8 @@ version_labels = {
     "F3XN": "Original",
     "F3XA": "Amendment",
     "F3XT": "Termination",
+    "F6N": "Original",
+    "F6A": "Amendment",
     "F24N": "Original",
     "F24A": "Amendment",
     "F1MN": "Original",
@@ -45,9 +47,11 @@ form_type_ordering = {
     "F3XN": 20,
     "F3XA": 20,
     "F3XT": 20,
-    "F24N": 30,
-    "F24A": 30,
-    "F99": 40,
+    "F6N": 30,
+    "F6A": 30,
+    "F24N": 40,
+    "F24A": 40,
+    "F99": 50,
 }
 
 
@@ -133,6 +137,8 @@ class ReportViewSet(CommitteeOwnedViewMixin, ModelViewSet):
                 queryset = queryset.filter(form_3__isnull=True)
             if "f3x" not in report_type_list:
                 queryset = queryset.filter(form_3x__isnull=True)
+            if "f6" not in report_type_list:
+                queryset = queryset.filter(form_6__isnull=True)
             if "f24" not in report_type_list:
                 queryset = queryset.filter(form_24__isnull=True)
             if "f99" not in report_type_list:

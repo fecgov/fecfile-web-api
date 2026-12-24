@@ -7,6 +7,7 @@ from fecfiler.committee_accounts.models import CommitteeOwnedModel
 from .managers import ReportManager
 from .form_3.models import Form3
 from .form_3x.models import Form3X
+from .form_6.models import Form6
 from .form_24.models import Form24
 from .form_99.models import Form99
 from .form_1m.models import Form1M
@@ -84,6 +85,7 @@ class Report(CommitteeOwnedModel):
 
     form_3 = models.ForeignKey(Form3, on_delete=models.CASCADE, null=True, blank=True)
     form_3x = models.ForeignKey(Form3X, on_delete=models.CASCADE, null=True, blank=True)
+    form_6 = models.ForeignKey(Form6, on_delete=models.CASCADE, null=True, blank=True)
     form_24 = models.ForeignKey(Form24, on_delete=models.CASCADE, null=True, blank=True)
     form_99 = models.ForeignKey(Form99, on_delete=models.CASCADE, null=True, blank=True)
     form_1m = models.ForeignKey(Form1M, on_delete=models.CASCADE, null=True, blank=True)
@@ -128,12 +130,14 @@ class Report(CommitteeOwnedModel):
                 ).exists():
                     return True
 
-        return transaction.reports.exclude(
-            id=self.id
-        ).filter(
-            Q(form_24_id__isnull=False)
-            | Q(coverage_from_date__gt=self.coverage_from_date)
-        ).exists()
+        return (
+            transaction.reports.exclude(id=self.id)
+            .filter(
+                Q(form_24_id__isnull=False)
+                | Q(coverage_from_date__gt=self.coverage_from_date)
+            )
+            .exists()
+        )
 
     def check_for_blocking_transactions(self):
         for transaction in self.transactions.all():
@@ -148,20 +152,13 @@ class Report(CommitteeOwnedModel):
             self.upload_submission is None
             or str(self.upload_submission.fec_status) != "ACCEPTED"
         )
-        report_version_clause = (
-            self.report_version is None or self.report_version == '0'
-        )
-        form_24_or_blocked_by_transactions = (
-            self.form_3x_id is None or (
-                self.form_24_id is None
-                and not self.check_for_blocking_transactions()
-            )
+        report_version_clause = self.report_version is None or self.report_version == "0"
+        form_24_or_blocked_by_transactions = self.form_3x_id is None or (
+            self.form_24_id is None and not self.check_for_blocking_transactions()
         )
 
         can_delete = (
-            upload_clause
-            and report_version_clause
-            and form_24_or_blocked_by_transactions
+            upload_clause and report_version_clause and form_24_or_blocked_by_transactions
         )
 
         return can_delete
@@ -319,6 +316,7 @@ class Report(CommitteeOwnedModel):
 TABLE_TO_FORM = {
     "form_3": "F3",
     "form_3x": "F3X",
+    "form_6": "F6",
     "form_24": "F24",
     "form_99": "F99",
     "form_1m": "F1M",
