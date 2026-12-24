@@ -355,3 +355,86 @@ class AggregationDirectFunctionTestCase(TestCase):
         self.assertEqual(t_refund.entity_election_cycle_to_date, Decimal("750.00"))
         self.assertEqual(t_receipt_2.entity_election_cycle_to_date, Decimal("1250.00"))
         self.assertEqual(t_void.entity_election_cycle_to_date, Decimal("1500.00"))
+
+    def test_refund_tribal_contribution_subtracts_from_election_cycle_aggregate(self):
+        committee = CommitteeAccount.objects.create(committee_id="C00777777")
+        org_contact = Contact.objects.create(
+            type=ContactType.ORGANIZATION,
+            name="Example Tribal Nation",
+            committee_account_id=committee.id,
+        )
+        ElectionCycle.objects.create(
+            committee_account=committee,
+            office=ElectionCycle.Office.HOUSE,
+            election_type=ElectionCycle.ElectionType.GENERAL,
+            election_year="2026",
+            start_date=date.fromisoformat("2025-01-01"),
+            end_date=date.fromisoformat("2026-12-31"),
+        )
+
+        # Schedule A tribal receipt of $1000
+        sa1 = ScheduleA.objects.create(
+            contribution_date=date.fromisoformat("2026-01-10"),
+            contribution_amount=Decimal("1000.00"),
+        )
+        t_receipt_1 = Transaction.objects.create(
+            committee_account_id=committee.id,
+            transaction_type_identifier="TRIBAL_RECEIPT",
+            aggregation_group="GENERAL",
+            contact_1_id=org_contact.id,
+            schedule_a_id=sa1.id,
+        )
+
+        # Refund of $250 -> subtracted from Schedule A aggregate ($750)
+        sb1 = ScheduleB.objects.create(
+            expenditure_date=date.fromisoformat("2026-01-15"),
+            expenditure_amount=Decimal("250.00"),
+            election_code="P2026",
+        )
+        t_refund = Transaction.objects.create(
+            committee_account_id=committee.id,
+            transaction_type_identifier="REFUND_TRIBAL_CONTRIBUTION",
+            aggregation_group="GENERAL",
+            contact_1_id=org_contact.id,
+            schedule_b_id=sb1.id,
+        )
+
+        # Subsequent receipt of $500 -> $1000 - $250 + $500 = $1250
+        sa2 = ScheduleA.objects.create(
+            contribution_date=date.fromisoformat("2026-01-20"),
+            contribution_amount=Decimal("500.00"),
+        )
+        t_receipt_2 = Transaction.objects.create(
+            committee_account_id=committee.id,
+            transaction_type_identifier="TRIBAL_RECEIPT",
+            aggregation_group="GENERAL",
+            contact_1_id=org_contact.id,
+            schedule_a_id=sa2.id,
+        )
+
+        # Void of -$250 refund -> reverses refund: $1250 - (-$250) = $1500
+        sb2 = ScheduleB.objects.create(
+            expenditure_date=date.fromisoformat("2026-01-25"),
+            expenditure_amount=Decimal("-250.00"),
+            expenditure_purpose_descrip="Void",
+            election_code="P2026",
+        )
+        t_void = Transaction.objects.create(
+            committee_account_id=committee.id,
+            transaction_type_identifier="REFUND_TRIBAL_CONTRIBUTION_VOID",
+            aggregation_group="GENERAL",
+            contact_1_id=org_contact.id,
+            schedule_b_id=sb2.id,
+        )
+
+        update_election_cycle_aggregates_for_transaction(t_void)
+
+        t_receipt_1.refresh_from_db()
+        t_refund.refresh_from_db()
+        t_receipt_2.refresh_from_db()
+        t_void.refresh_from_db()
+
+        self.assertEqual(t_receipt_1.entity_election_cycle_to_date, Decimal("1000.00"))
+        self.assertEqual(t_refund.entity_election_cycle_to_date, Decimal("750.00"))
+        self.assertEqual(t_receipt_2.entity_election_cycle_to_date, Decimal("1250.00"))
+        self.assertEqual(t_void.entity_election_cycle_to_date, Decimal("1500.00"))

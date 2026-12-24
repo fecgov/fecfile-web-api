@@ -215,6 +215,16 @@ schedule_b_test_mappings = [
         "ORG",
         {"F3": "SB20A", "F3X": "SB28A"},
     ],
+    [
+        "REFUND_TRIBAL_CONTRIBUTION",
+        "ORG",
+        {"F3": "SB20A", "F3X": "SB28A"},
+    ],
+    [
+        "REFUND_TRIBAL_CONTRIBUTION_VOID",
+        "ORG",
+        {"F3": "SB20A", "F3X": "SB28A"},
+    ],
     ["REFUND_PARTY_CONTRIBUTION", "COM", {"F3X": "SB28B"}],
     ["REFUND_PARTY_CONTRIBUTION_VOID", "COM", {"F3X": "SB28B"}],
     ["REFUND_PAC_CONTRIBUTION", "COM", {"F3X": "SB28C"}],
@@ -253,6 +263,16 @@ schedule_b_test_mappings_sampler = [
     ],
     [
         "REFUND_RECEIPT_FROM_UNREGISTERED_ORGANIZATION_VOID",
+        "ORG",
+        {"F3": "SB20A", "F3X": "SB28A"},
+    ],
+    [
+        "REFUND_TRIBAL_CONTRIBUTION",
+        "ORG",
+        {"F3": "SB20A", "F3X": "SB28A"},
+    ],
+    [
+        "REFUND_TRIBAL_CONTRIBUTION_VOID",
         "ORG",
         {"F3": "SB20A", "F3X": "SB28A"},
     ],
