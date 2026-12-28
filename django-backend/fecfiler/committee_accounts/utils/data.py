@@ -23,6 +23,7 @@ from fecfiler.user.utils import get_user_by_email_or_id
 from fecfiler.reports.models import Report, ReportTransaction
 from fecfiler.reports.form_1m.models import Form1M
 from fecfiler.reports.form_24.models import Form24
+from fecfiler.reports.form_6.models import Form6
 from fecfiler.reports.form_3.models import Form3
 from fecfiler.reports.form_3x.models import Form3X
 from fecfiler.reports.form_99.models import Form99
@@ -54,7 +55,7 @@ from fecfiler.web_services.models import DotFEC, UploadSubmission, WebPrintSubmi
 from faker import Faker
 from faker.providers import person, phone_number
 
-FORM_MODELS = [Form1M, Form24, Form3, Form3X, Form99]
+FORM_MODELS = [Form1M, Form24, Form6, Form3, Form3X, Form99]
 SUBMISSION_MODELS = [UploadSubmission, WebPrintSubmission]
 SCHEDULE_MODELS = [
     ScheduleA,
@@ -137,9 +138,7 @@ def dump_contacts(committee):
 
 
 def dump_reports(committee):
-    dumped_data = dump_model_list(
-        FORM_MODELS, {"report__committee_account": committee}
-    )
+    dumped_data = dump_model_list(FORM_MODELS, {"report__committee_account": committee})
     dumped_data += dump_model(Report, {"committee_account": committee})
 
     return dumped_data
