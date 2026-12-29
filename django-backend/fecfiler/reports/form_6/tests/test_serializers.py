@@ -18,8 +18,8 @@ class F6SerializerTestCase(TestCase):
     def setUp(self):
         self.valid_f6_report = {
             "form_type": "F6N",
-            "signer_last_name": "test_signer_ln_1",
-            "signer_first_name": "test_signer_fn_1",
+            "treasurer_last_name": "test_treasurer_ln_1",
+            "treasurer_first_name": "test_treasurer_fn_1",
             "date_signed": "2023-11-1",
             "original_amendment_date": "2023-11-01",
             "fields_to_validate": [f.name for f in Form6._meta.get_fields()],
@@ -62,8 +62,8 @@ class F6SerializerTestCase(TestCase):
         invalid_f6_report = {
             "form_type": "F6N",
             "name": test_duplicate_name,
-            "signer_last_name": "test_signer_ln_1",
-            "signer_first_name": "test_signer_fn_1",
+            "treasurer_last_name": "test_treasurer_ln_1",
+            "treasurer_first_name": "test_treasurer_fn_1",
             "date_signed": "2023-11-1",
             "original_amendment_date": "2023-11-01",
             "fields_to_validate": [f.name for f in Form6._meta.get_fields()],

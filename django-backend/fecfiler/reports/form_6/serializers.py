@@ -15,11 +15,6 @@ class Form6Serializer(ReportSerializer):
 
     original_amendment_date = DateField(required=False, allow_null=True)
     name = CharField(required=False, allow_null=True)
-    signer_last_name = CharField(required=False, allow_null=True)
-    signer_first_name = CharField(required=False, allow_null=True)
-    signer_middle_name = CharField(required=False, allow_null=True)
-    signer_prefix = CharField(required=False, allow_null=True)
-    signer_suffix = CharField(required=False, allow_null=True)
 
     def to_internal_value(self, data):
         internal = super().to_internal_value(data)
