@@ -72,7 +72,10 @@ def update_parent_purpose_description_for_partnership_attributions(parent: Trans
     when thier children are created or deleted."""
 
     if parent:
-        if parent.transaction_type_identifier == "PARTNERSHIP_AC_TRANSFER_MEMO":
+        if parent.transaction_type_identifier in (
+            "PARTNERSHIP_AC_TRANSFER_MEMO",
+            "PARTNERSHIP_JF_TRANSFER_MEMO",
+        ):
             partnership_no_children_update = (
                 "Partnership attributions do not meet itemization threshold"
             )
@@ -285,7 +288,6 @@ JF_TRANSFER_DEPENDENCIES = {
         "children": [
             "INDIVIDUAL_JF_TRANSFER_MEMO",
             "PAC_JF_TRANSFER_MEMO",
-            "PARTNERSHIP_JF_TRANSFER_MEMO",
             "PARTY_JF_TRANSFER_MEMO",
             "TRIBAL_JF_TRANSFER_MEMO",
             "UNREGISTERED_ORGANIZATION_JF_TRANSFER_MEMO",
@@ -332,7 +334,6 @@ JF_TRANSFER_DEPENDENCIES = {
 
 # List of transaction types that are partnership memos.
 PARTNERSHIP_MEMOS = [
-    "PARTNERSHIP_JF_TRANSFER_MEMO",
     "PARTNERSHIP_NATIONAL_PARTY_CONVENTION_JF_TRANSFER_MEMO",
     "PARTNERSHIP_NATIONAL_PARTY_HEADQUARTERS_JF_TRANSFER_MEMO",
     "PARTNERSHIP_NATIONAL_PARTY_RECOUNT_JF_TRANSFER_MEMO",

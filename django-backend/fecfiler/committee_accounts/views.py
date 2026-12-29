@@ -160,7 +160,14 @@ class IsCommitteeAdministrator(BasePermission):
         return role == Membership.CommitteeRole.COMMITTEE_ADMINISTRATOR
 
 
-class CommitteeMembershipViewSet(CommitteeOwnedViewMixin, viewsets.ModelViewSet):
+class CommitteeMembershipViewSet(
+    CommitteeOwnedViewMixin,
+    mixins.RetrieveModelMixin,
+    mixins.UpdateModelMixin,
+    mixins.DestroyModelMixin,
+    mixins.ListModelMixin,
+    viewsets.GenericViewSet,
+):
     serializer_class = CommitteeMembershipSerializer
     pagination_class = CommitteeMemberListPagination
     filter_backends = [filters.OrderingFilter]

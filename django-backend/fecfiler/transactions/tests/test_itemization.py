@@ -184,6 +184,8 @@ class TransactionItemizationTestCase(TestCase):
         for txn_type in [
             "PARTNERSHIP_AC_TRANSFER_MEMO",
             "PARTNERSHIP_ATTRIBUTION_AC_TRANSFER_MEMO",
+            "PARTNERSHIP_JF_TRANSFER_MEMO",
+            "PARTNERSHIP_ATTRIBUTION_JF_TRANSFER_MEMO",
         ]:
             txn = create_schedule_a(
                 txn_type,

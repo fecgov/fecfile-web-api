@@ -29,9 +29,12 @@ from fecfiler.transactions.utils_aggregation_prep import (
     calculate_effective_amount,
 )
 from fecfiler.transactions.aggregation import (
+    get_election_cycle_for_date,
     process_aggregation_for_entity_contact,
     process_aggregation_for_election,
+    update_election_cycle_aggregates_for_transaction,
 )
+from fecfiler.settings import ENABLE_FORM_3
 from fecfiler.reports.models import Report
 from fecfiler.contacts.shared_models import CandidateOffice
 from fecfiler.contacts.serializers import create_or_update_contact
@@ -199,6 +202,9 @@ class TransactionViewSet(CommitteeOwnedViewMixin, ModelViewSet):
             Report.mark_calculations_dirty(
                 Report.objects.filter(committee_account_id=self.get_committee_uuid())
             )
+            # Recalculate election cycle aggregation after deletion
+            if ENABLE_FORM_3:
+                update_election_cycle_aggregates_for_transaction(transaction)
         return response
 
     def partial_update(self, request, pk=None):
@@ -395,11 +401,41 @@ class TransactionViewSet(CommitteeOwnedViewMixin, ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        filters = Q(contact_1_id=contact_1_id)
+        committee_uuid = self.get_committee_uuid()
+        try:
+            target_date = datetime.fromisoformat(request.query_params["date"])
+        except (ValueError, TypeError):
+            return Response("Invalid date format", status=status.HTTP_400_BAD_REQUEST)
 
-        return self.find_and_process_previous(request, filters)
+        election_cycle = get_election_cycle_for_date(
+            committee_uuid,
+            target_date,
+        )
 
-    def find_and_process_previous(self, request, extra_filters):
+        if not election_cycle:
+            return Response(
+                {
+                    "aggregate": 0,
+                    "calendar_ytd_per_election_office": 0,
+                    "aggregate_general_elec_expended": 0,
+                    "entity_election_cycle_to_date": 0,
+                    "message": "No election cycles found.",
+                },
+            )
+
+        filters = Q(
+            contact_1_id=contact_1_id,
+            date__gte=election_cycle.start_date,
+            date__lte=election_cycle.end_date,
+        )
+
+        return self.find_and_process_previous(
+            request, filters, start_of_year_filter=False
+        )
+
+    def find_and_process_previous(
+        self, request, extra_filters, start_of_year_filter=True
+    ):
         transaction_id = request.query_params.get("transaction_id")
         committee_uuid = self.get_committee_uuid()
 
@@ -428,8 +464,10 @@ class TransactionViewSet(CommitteeOwnedViewMixin, ModelViewSet):
         qs = Transaction.objects.get_previous_queryset().filter(
             committee_account_id=committee_uuid,
             aggregation_group=aggregation_group,
-            date__gte=start_of_year,
         )
+
+        if start_of_year_filter:
+            qs = qs.filter(date__gte=start_of_year)
 
         if transaction_id:
             qs = qs.exclude(id=transaction_id)
@@ -597,6 +635,9 @@ class TransactionViewSet(CommitteeOwnedViewMixin, ModelViewSet):
         }
 
         transaction_instance = transaction_serializer.save(**save_kwargs)
+        update_election_cycle_aggregates_on_transaction_save_if_needed(
+            transaction_instance, old_snapshot, **save_kwargs
+        )
 
         # Link the transaction to all the reports it references in report_ids
         report_ids = transaction_data.get("report_ids", [])
@@ -697,6 +738,10 @@ class TransactionViewSet(CommitteeOwnedViewMixin, ModelViewSet):
                         child.contact_1_id,
                     )
                     aggregation_contexts.add(context)
+                    if ENABLE_FORM_3:
+                        update_election_cycle_aggregates_for_transaction(
+                            child, getattr(child, "_passed_old_snapshot", None)
+                        )
                 elif schedule == Schedule.E:
                     context = (schedule, child.id)
                     aggregation_contexts.add(context)
@@ -790,3 +835,19 @@ def delete_carried_forward_debts_if_needed(transaction: Transaction, committee_i
             )
             for transaction_to_delete in transactions_to_delete:
                 transaction_to_delete.delete()
+
+
+def update_election_cycle_aggregates_on_transaction_save_if_needed(
+    transaction: Transaction, old_snapshot, **kwargs
+):
+    schedule = transaction.get_schedule_name()
+    if schedule in [Schedule.A, Schedule.B, "A", "B"]:
+        # Avoid recursion when service adjusts fields via save(update_fields=...)
+        update_fields = kwargs.get("update_fields")
+        is_internal_update = update_fields is not None
+        skip_aggregation = getattr(transaction, "_skip_aggregation", False)
+        if not is_internal_update and not skip_aggregation:
+            if ENABLE_FORM_3:
+                update_election_cycle_aggregates_for_transaction(
+                    transaction, old_snapshot
+                )
