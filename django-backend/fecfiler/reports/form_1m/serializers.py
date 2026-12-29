@@ -76,16 +76,15 @@ CONTACT_KEYS = [
 
 class Form1MSerializer(ReportSerializer, ContactCommitteeValidationMixin):
     schema_name = "F1M"
-    # validate() checks uniqueness using each contact's sibling ID after verifying ownership.
+    # validate() checks uniqueness using each contact's sibling ID
+    # after verifying ownership.
     validates_nested_contact_fec_ids = True
 
     committee_type = CharField(required=False, allow_null=True)
 
     contact_affiliated = ContactSerializer(required=False, allow_null=True)
     contact_affiliated_id = UUIDField(required=False, allow_null=True)
-    contact_candidate_I = ContactSerializer(
-        required=False, allow_null=True
-    )  # noqa: N815
+    contact_candidate_I = ContactSerializer(required=False, allow_null=True)  # noqa: N815
     contact_candidate_I_id = UUIDField(required=False, allow_null=True)  # noqa: N815
     contact_candidate_II = ContactSerializer(
         required=False, allow_null=True
@@ -99,9 +98,7 @@ class Form1MSerializer(ReportSerializer, ContactCommitteeValidationMixin):
         required=False, allow_null=True
     )  # noqa: N815,E501
     contact_candidate_IV_id = UUIDField(required=False, allow_null=True)  # noqa: N815
-    contact_candidate_V = ContactSerializer(
-        required=False, allow_null=True
-    )  # noqa: N815
+    contact_candidate_V = ContactSerializer(required=False, allow_null=True)  # noqa: N815
     contact_candidate_V_id = UUIDField(required=False, allow_null=True)  # noqa: N815
 
     affiliated_date_form_f1_filed = DateField(required=False, allow_null=True)
