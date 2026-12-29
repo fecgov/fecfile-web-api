@@ -66,7 +66,7 @@ class DumpTestDataCommandTest(TestCase):
         committee_data = self.get_committee_data()
         raw_committee_data = json.dumps(committee_data)
 
-        self.assertEqual(len(committee_data), 13)
+        self.assertEqual(len(committee_data), 15)
         self.assertTrue("REPORT_MEMO" in raw_committee_data)
         self.assertTrue("Q1" in raw_committee_data)
         self.assertTrue("20125.21" in raw_committee_data)
