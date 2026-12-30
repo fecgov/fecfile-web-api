@@ -51,6 +51,7 @@ class CommitteeAccountTestCase(TestCase):
             "Membership",
             "Form3",
             "Form3X",
+            "Form6",
             "Form24",
             "Form99",
             "Form1M",
