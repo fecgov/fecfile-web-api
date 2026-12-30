@@ -1,13 +1,16 @@
 from uuid import UUID
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
 from rest_framework.status import HTTP_400_BAD_REQUEST
 from fecfiler.committee_accounts.models import CommitteeAccount, Membership
 from fecfiler.committee_accounts.views import (
+    CommitteeMemberListPagination,
     CommitteeMembershipViewSet,
     CommitteeOwnedViewMixin,
     CommitteeViewSet,
 )
 from fecfiler.user.models import User
-from unittest.mock import Mock, patch
 from fecfiler.routers import get_all_routers
 from fecfiler.shared.viewset_test import FecfilerViewSetTest
 
@@ -24,6 +27,16 @@ class CommitteeMemberViewSetTest(FecfilerViewSetTest):
         self.committee = CommitteeAccount.objects.filter(
             id="11111111-2222-3333-4444-555555555555"
         ).first()
+
+    def test_member_page_size_defaults_and_is_capped(self):
+        pagination = CommitteeMemberListPagination()
+        self.assertEqual(pagination.get_page_size(SimpleNamespace(query_params={})), 10)
+        self.assertEqual(
+            pagination.get_page_size(
+                SimpleNamespace(query_params={"page_size": "1000"})
+            ),
+            100,
+        )
 
     def tearDown(self):
         Membership.objects.all().delete()
