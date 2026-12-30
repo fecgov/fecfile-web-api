@@ -1,5 +1,6 @@
 # For these transaction types, the payee committee is used for the beneficiary committee.
 from ..utils import add_org_ind_contact, add_candidate_contact
+from fecfiler.contacts.shared_models import ContactType
 
 BENEFICIARY_COMMITTEE_USE_DONOR_TYPES = [
     "TRANSFER_TO_AFFILIATES",
@@ -38,6 +39,8 @@ def add_schedule_b_contact_fields(instance, representation=None):
         add_org_ind_contact(data, instance.contact_1, "payee")
         data["payee_employer"] = instance.contact_1.employer
         data["payee_occupation"] = instance.contact_1.occupation
+        if instance.contact_1.type == ContactType.CANDIDATE:
+            add_candidate_contact(data, instance.contact_1, "beneficiary", True)
         if instance.transaction_type_identifier in BENEFICIARY_COMMITTEE_USE_DONOR_TYPES:
             data["beneficiary_committee_name"] = instance.contact_1.name
             data["beneficiary_committee_fec_id"] = instance.contact_1.committee_id
