@@ -64,6 +64,7 @@ schedule_a_test_mappings = [
     ["PAC_EARMARK_RECEIPT", "COM", {"F3": "SA11C"}],
     ["PAC_EARMARK_MEMO", "COM", {"F3": "SA11C"}],
     ["CONTRIBUTION_FROM_CANDIDATE", "CAN", {"F3": "SA11D"}],
+    ["IN_KIND_CONTRIBUTION_FROM_CANDIDATE", "CAN", {"F3": "SA11D"}],
     ["AUTHORIZED_COMMITTEE_TRANSFER", "COM", {"F3": "SA12"}],
     ["PARTY_AC_TRANSFER_MEMO", "COM", {"F3": "SA12"}],
     ["PAC_AC_TRANSFER_MEMO", "COM", {"F3": "SA12"}],
@@ -85,19 +86,31 @@ schedule_a_test_mappings = [
     ["PAC_NATIONAL_PARTY_RECOUNT_JF_TRANSFER_MEMO", "COM", {"F3X": "SA17"}],
     ["TRIBAL_NATIONAL_PARTY_RECOUNT_JF_TRANSFER_MEMO", "ORG", {"F3X": "SA17"}],
     ["PARTNERSHIP_NATIONAL_PARTY_RECOUNT_JF_TRANSFER_MEMO", "ORG", {"F3X": "SA17"}],
-    ["PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_RECOUNT_JF_TRANSFER_MEMO", "IND", {"F3X": "SA17"}],  # noqa: E501
+    [
+        "PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_RECOUNT_JF_TRANSFER_MEMO",
+        "IND",
+        {"F3X": "SA17"},
+    ],  # noqa: E501
     ["JF_TRANSFER_NATIONAL_PARTY_CONVENTION_ACCOUNT", "COM", {"F3X": "SA17"}],
     ["INDIVIDUAL_NATIONAL_PARTY_CONVENTION_JF_TRANSFER_MEMO", "IND", {"F3X": "SA17"}],
     ["PAC_NATIONAL_PARTY_CONVENTION_JF_TRANSFER_MEMO", "COM", {"F3X": "SA17"}],
     ["TRIBAL_NATIONAL_PARTY_CONVENTION_JF_TRANSFER_MEMO", "ORG", {"F3X": "SA17"}],
     ["PARTNERSHIP_NATIONAL_PARTY_CONVENTION_JF_TRANSFER_MEMO", "ORG", {"F3X": "SA17"}],
-    ["PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_CONVENTION_JF_TRANSFER_MEMO", "IND", {"F3X": "SA17"}],  # noqa: E501
+    [
+        "PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_CONVENTION_JF_TRANSFER_MEMO",
+        "IND",
+        {"F3X": "SA17"},
+    ],  # noqa: E501
     ["JF_TRANSFER_NATIONAL_PARTY_HEADQUARTERS_ACCOUNT", "COM", {"F3X": "SA17"}],
     ["INDIVIDUAL_NATIONAL_PARTY_HEADQUARTERS_JF_TRANSFER_MEMO", "IND", {"F3X": "SA17"}],
     ["PAC_NATIONAL_PARTY_HEADQUARTERS_JF_TRANSFER_MEMO", "COM", {"F3X": "SA17"}],
     ["TRIBAL_NATIONAL_PARTY_HEADQUARTERS_JF_TRANSFER_MEMO", "ORG", {"F3X": "SA17"}],
     ["PARTNERSHIP_NATIONAL_PARTY_HEADQUARTERS_JF_TRANSFER_MEMO", "ORG", {"F3X": "SA17"}],
-    ["PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_HEADQUARTERS_JF_TRANSFER_MEMO", "IND", {"F3X": "SA17"}],  # noqa: E501
+    [
+        "PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_HEADQUARTERS_JF_TRANSFER_MEMO",
+        "IND",
+        {"F3X": "SA17"},
+    ],  # noqa: E501
     ["REFUND_TO_FEDERAL_CANDIDATE", "COM", {"F3X": "SA16"}],
     ["REFUND_TO_OTHER_POLITICAL_COMMITTEE", "COM", {"F3X": "SA16"}],
     ["REFUND_TO_UNREGISTERED_COMMITTEE", "ORG", {"F3X": "SA16"}],
@@ -111,7 +124,11 @@ schedule_a_test_mappings = [
     ["PAC_RECOUNT_RECEIPT", "COM", {"F3": "SA15", "F3X": "SA17"}],
     ["TRIBAL_RECOUNT_RECEIPT", "ORG", {"F3X": "SA17"}],
     ["PARTNERSHIP_RECOUNT_ACCOUNT_RECEIPT", "ORG", {"F3X": "SA17"}],
-    ["PARTNERSHIP_ATTRIBUTION_RECOUNT_ACCOUNT_RECEIPT_MEMO", "IND", {"F3X": "SA17"}],  # noqa: E501
+    [
+        "PARTNERSHIP_ATTRIBUTION_RECOUNT_ACCOUNT_RECEIPT_MEMO",
+        "IND",
+        {"F3X": "SA17"},
+    ],  # noqa: E501
     ["INDIVIDUAL_NATIONAL_PARTY_RECOUNT_ACCOUNT", "IND", {"F3X": "SA17"}],
     ["PARTY_NATIONAL_PARTY_RECOUNT_ACCOUNT", "COM", {"F3X": "SA17"}],
     ["PAC_NATIONAL_PARTY_RECOUNT_ACCOUNT", "COM", {"F3X": "SA17"}],
@@ -127,9 +144,21 @@ schedule_a_test_mappings = [
     ["PARTNERSHIP_NATIONAL_PARTY_RECOUNT_ACCOUNT", "ORG", {"F3X": "SA17"}],
     ["PARTNERSHIP_NATIONAL_PARTY_HEADQUARTERS_ACCOUNT", "ORG", {"F3X": "SA17"}],
     ["PARTNERSHIP_NATIONAL_PARTY_CONVENTION_ACCOUNT", "ORG", {"F3X": "SA17"}],
-    ["PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_RECOUNT_ACCOUNT_MEMO", "IND", {"F3X": "SA17"}],  # noqa: E501
-    ["PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_HEADQUARTERS_ACCOUNT_MEMO", "IND", {"F3X": "SA17"}],  # noqa: E501
-    ["PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_CONVENTION_ACCOUNT_MEMO", "IND", {"F3X": "SA17"}],  # noqa: E501
+    [
+        "PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_RECOUNT_ACCOUNT_MEMO",
+        "IND",
+        {"F3X": "SA17"},
+    ],  # noqa: E501
+    [
+        "PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_HEADQUARTERS_ACCOUNT_MEMO",
+        "IND",
+        {"F3X": "SA17"},
+    ],  # noqa: E501
+    [
+        "PARTNERSHIP_ATTRIBUTION_NATIONAL_PARTY_CONVENTION_ACCOUNT_MEMO",
+        "IND",
+        {"F3X": "SA17"},
+    ],  # noqa: E501
     ["EARMARK_RECEIPT_RECOUNT_ACCOUNT", "IND", {"F3X": "SA17"}],
     ["EARMARK_RECEIPT_CONVENTION_ACCOUNT", "IND", {"F3X": "SA17"}],
     ["EARMARK_RECEIPT_HEADQUARTERS_ACCOUNT", "IND", {"F3X": "SA17"}],
@@ -148,6 +177,7 @@ schedule_a_test_mappings_sampler = [
     ["INDIVIDUAL_AC_TRANSFER_MEMO", "IND", {"F3": "SA12"}],
     ["PAC_RETURN", "COM", {"F3": "SA11C", "F3X": "SA11C"}],
     ["CONTRIBUTION_FROM_CANDIDATE", "CAN", {"F3": "SA11D"}],
+    ["IN_KIND_CONTRIBUTION_FROM_CANDIDATE", "CAN", {"F3": "SA11D"}],
     ["PARTY_RECEIPT", "COM", {"F3": "SA11B", "F3X": "SA11B"}],
     ["EARMARK_RECEIPT", "IND", {"F3": "SA11AI"}],
     ["EARMARK_MEMO", "IND", {"F3": "SA11AI"}],
@@ -166,14 +196,27 @@ schedule_b_test_mappings = [
     ["OTHER_DISBURSEMENT_PAYMENT_TO_PAYROLL", "ORG", {"F3X": "SB29"}],
     ["OPERATING_EXPENDITURE_STAFF_REIMBURSEMENT", "IND", {"F3X": "SB21B"}],
     ["OTHER_DISBURSEMENT_STAFF_REIMBURSEMENT", "IND", {"F3X": "SB29"}],
-    ["OPERATING_EXPENDITURE_CREDIT_CARD_PAYMENT_MEMO", "ORG", {"F3X": "SB21B"}],  # noqa: E501
-    ["OPERATING_EXPENDITURE_STAFF_REIMBURSEMENT_MEMO", "ORG", {"F3X": "SB21B"}],  # noqa: E501
-    ["OPERATING_EXPENDITURE_PAYMENT_TO_PAYROLL_MEMO", "IND", {"F3X": "SB21B"}],  # noqa: E501
+    [
+        "OPERATING_EXPENDITURE_CREDIT_CARD_PAYMENT_MEMO",
+        "ORG",
+        {"F3X": "SB21B"},
+    ],  # noqa: E501
+    [
+        "OPERATING_EXPENDITURE_STAFF_REIMBURSEMENT_MEMO",
+        "ORG",
+        {"F3X": "SB21B"},
+    ],  # noqa: E501
+    [
+        "OPERATING_EXPENDITURE_PAYMENT_TO_PAYROLL_MEMO",
+        "IND",
+        {"F3X": "SB21B"},
+    ],  # noqa: E501
     ["OTHER_DISBURSEMENT_PAYMENT_TO_PAYROLL_MEMO", "IND", {"F3X": "SB29"}],
     ["OTHER_DISBURSEMENT_CREDIT_CARD_PAYMENT_MEMO", "ORG", {"F3X": "SB29"}],
     ["OTHER_DISBURSEMENT_STAFF_REIMBURSEMENT_MEMO", "ORG", {"F3X": "SB29"}],
     ["TRANSFER_TO_AFFILIATES", "COM", {"F3X": "SB22"}],
     ["TRANSFER_TO_OTHER_AUTHORIZED_COMMITTEES", "COM", {"F3": "SB18"}],
+    ["IN_KIND_OUT_CONTRIBUTION_FROM_CANDIDATE", "CAN", {"F3": "SB17"}],
     ["CONTRIBUTION_TO_CANDIDATE", "COM", {"F3X": "SB23"}],
     ["CONTRIBUTION_TO_CANDIDATE_VOID", "COM", {"F3X": "SB23"}],
     ["CONTRIBUTION_TO_OTHER_COMMITTEE", "COM", {"F3X": "SB23"}],
@@ -225,10 +268,10 @@ schedule_b_test_mappings = [
         "ORG",
         {"F3": "SB20A", "F3X": "SB28A"},
     ],
-    ["REFUND_PARTY_CONTRIBUTION", "COM", {"F3X": "SB28B"}],
-    ["REFUND_PARTY_CONTRIBUTION_VOID", "COM", {"F3X": "SB28B"}],
-    ["REFUND_PAC_CONTRIBUTION", "COM", {"F3X": "SB28C"}],
-    ["REFUND_PAC_CONTRIBUTION_VOID", "COM", {"F3X": "SB28C"}],
+    ["REFUND_PARTY_CONTRIBUTION", "COM", {"F3": "SB20B", "F3X": "SB28B"}],
+    ["REFUND_PARTY_CONTRIBUTION_VOID", "COM", {"F3": "SB20B", "F3X": "SB28B"}],
+    ["REFUND_PAC_CONTRIBUTION", "COM", {"F3": "SB20C", "F3X": "SB28C"}],
+    ["REFUND_PAC_CONTRIBUTION_VOID", "COM", {"F3": "SB20C", "F3X": "SB28C"}],
     ["FEDERAL_ELECTION_ACTIVITY_100PCT_PAYMENT", "ORG", {"F3X": "SB30B"}],
     ["FEDERAL_ELECTION_ACTIVITY_VOID", "ORG", {"F3X": "SB30B"}],
     ["FEDERAL_ELECTION_ACTIVITY_CREDIT_CARD_PAYMENT", "ORG", {"F3X": "SB30B"}],
@@ -238,6 +281,7 @@ schedule_b_test_mappings = [
     ["FEDERAL_ELECTION_ACTIVITY_PAYMENT_TO_PAYROLL_MEMO", "ORG", {"F3X": "SB30B"}],
     ["IN_KIND_OUT", "IND", {"F3": "SB17", "F3X": "SB21B"}],
     ["IN_KIND_OUT_FROM_UNREGISTERED_ORGANIZATION", "ORG", {"F3": "SB17"}],
+    ["IN_KIND_OUT_CONTRIBUTION_FROM_CANDIDATE", "CAN", {"F3": "SB17"}],
     ["PAC_IN_KIND_OUT", "COM", {"F3X": "SB21B"}],
     ["PARTY_IN_KIND_OUT", "COM", {"F3X": "SB21B"}],
     ["IN_KIND_TRANSFER_OUT", "COM", {"F3X": "SB21B"}],
@@ -276,8 +320,13 @@ schedule_b_test_mappings_sampler = [
         "ORG",
         {"F3": "SB20A", "F3X": "SB28A"},
     ],
-    ["REFUND_PAC_CONTRIBUTION_VOID", "COM", {"F3X": "SB28C"}],
-    ["OPERATING_EXPENDITURE_PAYMENT_TO_PAYROLL_MEMO", "IND", {"F3X": "SB21B"}],  # noqa: E501
+    ["REFUND_PARTY_CONTRIBUTION", "COM", {"F3": "SB20B", "F3X": "SB28B"}],
+    ["REFUND_PAC_CONTRIBUTION_VOID", "COM", {"F3": "SB20C", "F3X": "SB28C"}],
+    [
+        "OPERATING_EXPENDITURE_PAYMENT_TO_PAYROLL_MEMO",
+        "IND",
+        {"F3X": "SB21B"},
+    ],  # noqa: E501
     ["OTHER_DISBURSEMENT_PAYMENT_TO_PAYROLL_MEMO", "IND", {"F3X": "SB29"}],
 ]
 
@@ -405,8 +454,7 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
             for report_type in mismatches[tti].keys():
                 found, expected = mismatches[tti][report_type]
                 error_message += (
-                    f"\n        {report_type}".ljust(20)
-                    + f"| {found} != {expected}"
+                    f"\n        {report_type}".ljust(20) + f"| {found} != {expected}"
                 )
 
         raise AssertionError(error_message)
@@ -436,7 +484,7 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
                     self.get_contact_for_entity_type(entity_type),
                     report.coverage_from_date,
                     amount,
-                    report=report
+                    report=report,
                 )
 
                 if report_type in ("Unitemized", "Unitemized F3"):
@@ -456,9 +504,9 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
                     mismatches[tti] = {
                         report_type: [
                             saved_transaction.form_type,
-                            line_number_mappings[report_type]
+                            line_number_mappings[report_type],
                         ],
-                        **tti_mismatches
+                        **tti_mismatches,
                     }
 
         self.raise_for_mismatches(mismatches)
@@ -478,7 +526,7 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
                     self.get_contact_for_entity_type(entity_type),
                     self.f3x_report.coverage_from_date,
                     "202.00",
-                    report=report
+                    report=report,
                 )
 
                 self.view.request = self.get_request(
@@ -493,9 +541,9 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
                     mismatches[tti] = {
                         report_type: [
                             saved_transaction.form_type,
-                            line_number_mappings[report_type]
+                            line_number_mappings[report_type],
                         ],
-                        **tti_mismatches
+                        **tti_mismatches,
                     }
 
         self.raise_for_mismatches(mismatches)
@@ -527,9 +575,9 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
                     mismatches[tti] = {
                         report_type: [
                             saved_transaction.form_type,
-                            line_number_mappings[report_type]
+                            line_number_mappings[report_type],
                         ],
-                        **tti_mismatches
+                        **tti_mismatches,
                     }
 
         self.raise_for_mismatches(mismatches)
@@ -559,9 +607,9 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
                     mismatches[tti] = {
                         report_type: [
                             saved_transaction.form_type,
-                            line_number_mappings[report_type]
+                            line_number_mappings[report_type],
                         ],
-                        **tti_mismatches
+                        **tti_mismatches,
                     }
 
         self.raise_for_mismatches(mismatches)
@@ -596,9 +644,9 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
                     mismatches[tti] = {
                         report_type: [
                             saved_transaction.form_type,
-                            line_number_mappings[report_type]
+                            line_number_mappings[report_type],
                         ],
-                        **tti_mismatches
+                        **tti_mismatches,
                     }
 
         self.raise_for_mismatches(mismatches)
@@ -620,7 +668,7 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
                     schedule_data={
                         "expenditure_date": report.coverage_from_date,
                         "expenditure_amount": "202",
-                    }
+                    },
                 )
 
                 self.view.request = self.get_request(
@@ -635,9 +683,9 @@ class TransactionLineNumberAnnotationTestCase(FecfilerViewSetTest):
                     mismatches[tti] = {
                         report_type: [
                             saved_transaction.form_type,
-                            line_number_mappings[report_type]
+                            line_number_mappings[report_type],
                         ],
-                        **tti_mismatches
+                        **tti_mismatches,
                     }
 
         self.raise_for_mismatches(mismatches)

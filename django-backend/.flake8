@@ -9,3 +9,5 @@ ignore =
     E128,
     # closing bracket does not match visual indentation
     E124,
+    # whitespace before ':' in slices (Black-compatible formatting)
+    E203,

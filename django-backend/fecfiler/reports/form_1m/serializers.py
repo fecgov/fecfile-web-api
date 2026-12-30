@@ -76,6 +76,9 @@ CONTACT_KEYS = [
 
 class Form1MSerializer(ReportSerializer, ContactCommitteeValidationMixin):
     schema_name = "F1M"
+    # validate() checks uniqueness using each contact's sibling ID
+    # after verifying ownership.
+    validates_nested_contact_fec_ids = True
 
     committee_type = CharField(required=False, allow_null=True)
 
