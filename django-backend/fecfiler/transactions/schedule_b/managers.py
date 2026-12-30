@@ -35,6 +35,7 @@ over_two_hundred_types = [
     "NATIONAL_PARTY_CONVENTION_ACCOUNT_DISBURSEMENT",
     "IN_KIND_OUT",
     "IN_KIND_OUT_FROM_UNREGISTERED_ORGANIZATION",
+    "IN_KIND_OUT_CONTRIBUTION_FROM_CANDIDATE",
 ]
 
 refunds = [
@@ -63,6 +64,8 @@ refunds = [
 line_labels = {
     "SB17": "17",
     "SB18": "18",
+    "SB20B": "20(b)",
+    "SB20C": "20(c)",
     "SB21": "21",
     "SB21B": "21(b)",
     "SB22": "22",

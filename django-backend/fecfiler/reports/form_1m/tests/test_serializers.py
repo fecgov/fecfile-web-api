@@ -1,5 +1,6 @@
 from django.test import TestCase
 
+from fecfiler.contacts.models import Contact
 from fecfiler.reports.form_1m.models import Form1M
 from ..serializers import (
     Form1MSerializer,
@@ -55,6 +56,33 @@ class F1MSerializerTestCase(TestCase):
         )
         self.assertFalse(invalid_serializer.is_valid())
         self.assertIsNotNone(invalid_serializer.errors["committee_type"])
+
+    def test_create_report_with_existing_affiliated_contact_keeps_fec_id(self):
+        contact = Contact.objects.create(
+            committee_account_id=self.mock_request.session["committee_uuid"],
+            type="COM",
+            committee_id=self.valid_f1m_report["affiliated_committee_fec_id"],
+            name="Original Committee Name",
+        )
+        serializer = Form1MSerializer(
+            data={
+                **self.valid_f1m_report,
+                "contact_affiliated_id": str(contact.pk),
+                "contact_affiliated": {
+                    "type": contact.type,
+                    "committee_id": contact.committee_id,
+                    "name": self.valid_f1m_report["affiliated_committee_name"],
+                    "street_1": "123 Main Street",
+                    "city": "Arlington",
+                    "state": "VA",
+                    "zip": "22201",
+                    "country": "USA",
+                },
+            },
+            context={"request": self.mock_request},
+        )
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
 
     def test_contacts_to_representation(self):
         form_1m = dict(

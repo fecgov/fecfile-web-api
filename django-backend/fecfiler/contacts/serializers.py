@@ -100,8 +100,9 @@ class ContactSerializer(
         return f"Contact_{self.contact_value[data.get('type', None)]}"
 
     def validate(self, data):
-        existing_contact_id = self.instance.id if self.instance else None
-        validate_fec_id_uniqueness(data, existing_contact_id)
+        if not getattr(self.parent, "validates_nested_contact_fec_ids", False):
+            existing_contact_id = self.instance.id if self.instance is not None else None
+            validate_fec_id_uniqueness(data, existing_contact_id)
         return super().validate(data)
 
     class Meta:
