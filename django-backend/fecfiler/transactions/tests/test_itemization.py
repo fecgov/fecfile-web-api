@@ -10,7 +10,7 @@ from fecfiler.transactions.itemization import (
     get_all_parent_ids,
     has_itemized_children,
 )
-from fecfiler.transactions.tests.utils import create_schedule_a
+from fecfiler.transactions.tests.utils import create_schedule_a, create_schedule_b
 
 
 class TransactionItemizationTestCase(TestCase):
@@ -184,6 +184,8 @@ class TransactionItemizationTestCase(TestCase):
         for txn_type in [
             "PARTNERSHIP_AC_TRANSFER_MEMO",
             "PARTNERSHIP_ATTRIBUTION_AC_TRANSFER_MEMO",
+            "PARTNERSHIP_JF_TRANSFER_MEMO",
+            "PARTNERSHIP_ATTRIBUTION_JF_TRANSFER_MEMO",
         ]:
             txn = create_schedule_a(
                 txn_type,
@@ -198,4 +200,22 @@ class TransactionItemizationTestCase(TestCase):
             self.assertFalse(calculate_itemization(txn))
 
             txn.aggregate = Decimal("200.01")
+            self.assertTrue(calculate_itemization(txn))
+
+    def test_refund_pac_and_party_contribution_itemized_regardless_of_amount(self):
+        for txn_type, amount in [
+            ("REFUND_PAC_CONTRIBUTION", "50.00"),
+            ("REFUND_PAC_CONTRIBUTION_VOID", "-50.00"),
+            ("REFUND_PARTY_CONTRIBUTION", "50.00"),
+            ("REFUND_PARTY_CONTRIBUTION_VOID", "-50.00"),
+        ]:
+            txn = create_schedule_b(
+                txn_type,
+                self.committee,
+                self.contact,
+                "2026-01-15",
+                amount,
+            )
+            txn.force_itemized = None
+            txn.aggregate = Decimal("50.00")
             self.assertTrue(calculate_itemization(txn))

@@ -1,8 +1,9 @@
 import json
+from types import SimpleNamespace
 
 from django.http import QueryDict
 from django.test import tag
-from fecfiler.reports.views import ReportViewSet
+from fecfiler.reports.views import ReportListPagination, ReportViewSet
 from fecfiler.reports.form_1m.views import Form1MViewSet
 from fecfiler.reports.utils.report import delete_all_reports
 from fecfiler.reports.models import Report
@@ -121,6 +122,16 @@ class ReportViewSetTest(FecfilerViewSetTest):
         response = view.list(request)
         response.data["results"]  # A non-paginated response will throw an error here
         self.assertEqual(response.data["results"], [])
+
+    def test_page_size_defaults_and_is_capped(self):
+        pagination = ReportListPagination()
+        self.assertEqual(pagination.get_page_size(SimpleNamespace(query_params={})), 10)
+        self.assertEqual(
+            pagination.get_page_size(
+                SimpleNamespace(query_params={"page_size": "1000"})
+            ),
+            100,
+        )
 
     def test_ordering(self):
         view = ReportViewSet()
@@ -820,15 +831,15 @@ class ReportViewSetTest(FecfilerViewSetTest):
         response = view.list(request)
         self.assertEqual(len(response.data["results"]), 5)
 
-    def check_overlap(self, start_date=None, end_date=None, exclude_id=None):
+    def check_overlap(self, start_date=None, end_date=None, exclude_ids=None):
         """Send a GET request to the check-overlap action."""
         params = []
         if start_date is not None:
             params.append(f"start_date={start_date}")
         if end_date is not None:
             params.append(f"end_date={end_date}")
-        if exclude_id is not None:
-            params.append(f"exclude_id={exclude_id}")
+        if exclude_ids is not None:
+            params.append(f"exclude_ids={exclude_ids}")
 
         query_string = f"?{'&'.join(params)}" if params else ""
         return self.send_viewset_get_request(
@@ -924,7 +935,7 @@ class ReportViewSetTest(FecfilerViewSetTest):
         response = self.check_overlap(
             start_date="2026-01-15",
             end_date="2026-01-25",
-            exclude_id=report.id,
+            exclude_ids=report.id,
         )
 
         self.assertEqual(response.status_code, 200)

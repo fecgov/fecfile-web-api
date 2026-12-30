@@ -1,5 +1,6 @@
 import json
 from copy import deepcopy
+from types import SimpleNamespace
 from unittest.mock import patch, Mock
 import uuid
 
@@ -7,7 +8,7 @@ from django.test import tag
 from ..models import Contact
 from ..shared_models import ContactType
 from fecfiler.committee_accounts.models import CommitteeAccount
-from ..views import ContactViewSet, DeletedContactsViewSet
+from ..views import ContactListPagination, ContactViewSet, DeletedContactsViewSet
 from .utils import create_test_individual_contact
 from fecfiler.shared.viewset_test import FecfilerViewSetTest
 
@@ -451,6 +452,16 @@ class ContactViewSetTest(FecfilerViewSetTest):
         )
         self.assertEqual(len(response.data["results"]), 10)
 
+    def test_page_size_defaults_and_is_capped(self):
+        pagination = ContactListPagination()
+        self.assertEqual(pagination.get_page_size(SimpleNamespace(query_params={})), 10)
+        self.assertEqual(
+            pagination.get_page_size(
+                SimpleNamespace(query_params={"page_size": "1000"})
+            ),
+            100,
+        )
+
     def test_list_no_pagination(self):
         response = self.send_viewset_get_request(
             "/api/v1/contacts",
@@ -645,3 +656,74 @@ class ContactViewSetTest(FecfilerViewSetTest):
         )
 
         self.assertEqual(response.status_code, 404)
+
+    def test_update_locked_request(self):
+        other_committee = CommitteeAccount.objects.create(committee_id="C09999999")
+        other_contact = Contact.objects.create(
+            type=ContactType.INDIVIDUAL,
+            last_name="Other",
+            first_name="Committee",
+            committee_account=other_committee,
+        )
+        own_contact = Contact.objects.create(
+            type=ContactType.INDIVIDUAL,
+            last_name="Own",
+            first_name="Contact",
+            committee_account_id="11111111-2222-3333-4444-555555555555",
+        )
+
+        response = self.send_viewset_put_request(
+            f"/api/v1/contacts/{str(own_contact.id)}/",
+            {
+                "id": str(other_contact.id),
+                "first_name": "Changed",
+                "last_name": "Name",
+                "street_1": "1",
+                "city": "here",
+                "zip": "1",
+                "state": "MD",
+                "country": "USA",
+                "type": "IND",
+            },
+            ContactViewSet,
+            "update",
+            pk=own_contact.id,
+        )
+        self.assertEqual(response.status_code, 200)
+
+        other_contact.refresh_from_db()
+        self.assertEqual(other_contact.first_name, "Committee")
+        self.assertEqual(other_contact.last_name, "Other")
+        self.assertEqual(other_contact.committee_account_id, other_committee.id)
+
+        own_contact.refresh_from_db()
+        self.assertEqual(own_contact.first_name, "Changed")
+        self.assertEqual(response.data["id"], str(own_contact.id))
+
+    def test_update_contact(self):
+        contact = Contact.objects.create(
+            type=ContactType.COMMITTEE,
+            name="Committee Contact",
+            committee_id="C00123456",
+            committee_account_id="11111111-2222-3333-4444-555555555555",
+        )
+        response = self.send_viewset_put_request(
+            f"/api/v1/contacts/{str(contact.id)}/",
+            {
+                "id": str(contact.id),
+                "type": "COM",
+                "name": "Renamed Committee Contact",
+                "committee_id": "C00123456",
+                "street_1": "1",
+                "city": "here",
+                "zip": "1",
+                "state": "MD",
+                "country": "USA",
+            },
+            ContactViewSet,
+            "update",
+            pk=contact.id,
+        )
+        self.assertEqual(response.status_code, 200)
+        contact.refresh_from_db()
+        self.assertEqual(contact.name, "Renamed Committee Contact")

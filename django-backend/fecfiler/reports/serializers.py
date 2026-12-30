@@ -23,6 +23,7 @@ from fecfiler.election_cycles.models import ElectionCycle
 from fecfiler.validation.serializers import FecSchemaValidatorSerializerMixin
 from fecfiler.reports.form_3.models import Form3
 from fecfiler.reports.form_3x.models import Form3X
+from fecfiler.reports.form_6.models import Form6
 from fecfiler.reports.form_24.models import Form24
 from fecfiler.reports.form_99.models import Form99
 from fecfiler.reports.form_1m.models import Form1M
@@ -70,6 +71,12 @@ class ReportForm3XSerializer(ModelSerializer):
     class Meta:
         fields = [f.name for f in Form3X._meta.get_fields() if f.name not in ["report"]]
         model = Form3X
+
+
+class ReportForm6Serializer(ModelSerializer):
+    class Meta:
+        fields = [f.name for f in Form6._meta.get_fields() if f.name not in ["report"]]
+        model = Form6
 
 
 class ReportForm24Serializer(ModelSerializer):
@@ -149,6 +156,7 @@ class ReportSerializer(
 
     form_3 = ReportForm3Serializer(required=False)
     form_3x = ReportForm3XSerializer(required=False)
+    form_6 = ReportForm6Serializer(required=False)
     form_24 = ReportForm24Serializer(required=False)
     form_99 = ReportForm99Serializer(required=False)
     form_1m = ReportForm1MSerializer(required=False)
@@ -157,6 +165,7 @@ class ReportSerializer(
         representation = super().to_representation(instance)
         form_3 = representation.pop("form_3") or []
         form_3x = representation.pop("form_3x") or []
+        form_6 = representation.pop("form_6") or []
         form_24 = representation.pop("form_24") or []
         form_99 = representation.pop("form_99") or []
         form_1m = representation.pop("form_1m") or []
@@ -170,6 +179,11 @@ class ReportSerializer(
             for property in form_3x:
                 if not representation.get(property):
                     representation[property] = form_3x[property]
+        if form_6:
+            representation["report_type"] = "F6"
+            for property in form_6:
+                if not representation.get(property):
+                    representation[property] = form_6[property]
         if form_24:
             representation["report_type"] = "F24"
             for property in form_24:

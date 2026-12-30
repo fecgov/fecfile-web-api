@@ -10,6 +10,7 @@ from fecfiler.committee_accounts.utils.data import dump_committee_data
 from fecfiler.reports.tests.utils import (
     create_form3x,
     create_form24,
+    create_form6,
     create_form1m,
     create_form99,
     create_report_memo,
@@ -17,7 +18,6 @@ from fecfiler.reports.tests.utils import (
 from fecfiler.cash_on_hand.tests.utils import create_cash_on_hand_yearly
 from fecfiler.transactions.tests.utils import create_schedule_a, create_transaction_memo
 from fecfiler.web_services.models import WebPrintSubmission, UploadSubmission, DotFEC
-
 
 COMMITTEE_ONE_ID = "C10000001"
 COMMITTEE_TWO_ID = "C20000002"
@@ -58,6 +58,7 @@ class DumpTestDataCommandTest(TestCase):
         report = create_form3x(self.committee, "20240101", "20240331", {}, "Q1")
         create_form1m(self.committee)
         create_form24(self.committee)
+        create_form6(self.committee)
         create_form99(self.committee)
         create_report_memo(self.committee, report, "REPORT_MEMO")
         create_cash_on_hand_yearly(self.committee, 2024, 20125.21)
@@ -65,7 +66,7 @@ class DumpTestDataCommandTest(TestCase):
         committee_data = self.get_committee_data()
         raw_committee_data = json.dumps(committee_data)
 
-        self.assertEqual(len(committee_data), 13)
+        self.assertEqual(len(committee_data), 15)
         self.assertTrue("REPORT_MEMO" in raw_committee_data)
         self.assertTrue("Q1" in raw_committee_data)
         self.assertTrue("20125.21" in raw_committee_data)
@@ -112,9 +113,7 @@ class DumpTestDataCommandTest(TestCase):
         self.assertEqual(len(committee_data), 1)
 
     def test_dump_invalid_committee(self):
-        self.assertRaises(
-            RuntimeError, dump_committee_data, "C30000003", True
-        )
+        self.assertRaises(RuntimeError, dump_committee_data, "C30000003", True)
 
     def test_dump_no_committee_id(self):
         self.assertRaises(RuntimeError, dump_committee_data, "", True)

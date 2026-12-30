@@ -1,6 +1,7 @@
 from unittest import mock
 
 import github3
+from django.test import override_settings
 from github3 import GitHub
 from github3.repos import Repository
 from fecfiler.feedback.views import FeedbackViewSet
@@ -13,7 +14,7 @@ class FeedbackViewSetTest(FecfilerViewSetTest):
     def setUp(self):
         super().setUp()
 
-    @mock.patch("fecfiler.feedback.views.MOCK_EFO_FILING", False)
+    @override_settings(DISABLE_FEEDBACK_ISSUES=False, MOCK_EFO_FILING=True)
     @mock.patch.object(github3, "login", return_value=GitHub)
     @mock.patch.object(GitHub, "repository", return_value=Repository)
     @mock.patch.object(Repository, "create_issue")
@@ -46,7 +47,7 @@ class FeedbackViewSetTest(FecfilerViewSetTest):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, {"status": "feedback submitted"})
 
-    @mock.patch("fecfiler.feedback.views.MOCK_EFO_FILING", False)
+    @override_settings(DISABLE_FEEDBACK_ISSUES=False)
     @mock.patch.object(github3, "login", return_value=GitHub)
     @mock.patch.object(GitHub, "repository", return_value=Repository)
     @mock.patch.object(Repository, "create_issue")
@@ -76,6 +77,31 @@ class FeedbackViewSetTest(FecfilerViewSetTest):
         self.assertTrue("" in body_content)
         self.assertTrue("" in body_content)
         self.assertTrue("&lt;b&gt;test_location&lt;/b&gt;" in body_content)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, {"status": "feedback submitted"})
+
+    @mock.patch.object(github3, "login", return_value=GitHub)
+    @mock.patch.object(GitHub, "repository", return_value=Repository)
+    @mock.patch.object(Repository, "create_issue")
+    def test_submit_feedback_disabled_by_default_in_tests(
+        self, mock_repo_create_issue, mock_github3_repo, mock_github3_login
+    ):
+        response = self.send_viewset_post_request(
+            "/api/v1/feedback/submit/",
+            {
+                "action": "test_action",
+                "feedback": "test_feedback",
+                "about": "test_about",
+                "location": "<b>test_location</b>",
+            },
+            FeedbackViewSet,
+            "submit_feedback",
+            headers={"HTTP_USER_AGENT": "test_user_agent"},
+        )
+
+        mock_github3_login.assert_not_called()
+        mock_github3_repo.assert_not_called()
+        mock_repo_create_issue.assert_not_called()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, {"status": "feedback submitted"})
 
