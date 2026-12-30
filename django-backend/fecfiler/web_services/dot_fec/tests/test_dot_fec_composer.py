@@ -15,7 +15,7 @@ from fecfiler.reports.tests.utils import (
     create_form3x,
     create_form3,
     create_form99,
-    create_report_memo
+    create_report_memo,
 )
 from fecfiler.transactions.tests.utils import (
     create_schedule_a,
@@ -34,9 +34,7 @@ class DotFECSerializerTestCase(TestCase):
 
     def setUp(self):
         self.committee = CommitteeAccount.objects.create(
-            committee_id="C00000000",
-            candidate_state="AK",
-            candidate_district="00"
+            committee_id="C00000000", candidate_state="AK", candidate_district="00"
         )
         coverage_from = datetime.strptime("2024-01-01", "%Y-%m-%d")
         coverage_through = datetime.strptime("2024-02-01", "%Y-%m-%d")
@@ -493,6 +491,260 @@ class DotFECSerializerTestCase(TestCase):
         self.assertEqual(void_row[22], "Void")
         self.assertEqual(void_row[24], "C00765433")
         self.assertEqual(void_row[25], "F3X Party Committee")
+
+    def test_form3_unregistered_org_refund_and_void_dot_fec_serialization(self):
+        org = create_test_organization_contact(
+            "Test Unregistered Org",
+            self.committee.id,
+            {
+                "street_1": "100 Org Way",
+                "street_2": "Suite 5",
+                "city": "Washington",
+                "state": "DC",
+                "zip": "20001",
+            },
+        )
+        refund = create_schedule_b(
+            "REFUND_RECEIPT_FROM_UNREGISTERED_ORGANIZATION",
+            self.committee,
+            org,
+            "2024-02-05",
+            "50.00",
+            "GENERAL",
+            report=self.f3,
+        )
+        refund.schedule_b.election_code = "O2026"
+        refund.schedule_b.election_other_description = "Special Runoff"
+        refund.schedule_b.category_code = "001"
+        refund.schedule_b.save()
+
+        refund_void = create_schedule_b(
+            "REFUND_RECEIPT_FROM_UNREGISTERED_ORGANIZATION_VOID",
+            self.committee,
+            org,
+            "2024-02-06",
+            "-50.00",
+            "GENERAL",
+            report=self.f3,
+        )
+        refund_void.schedule_b.election_code = "P2026"
+        refund_void.schedule_b.expenditure_purpose_descrip = "Void"
+        refund_void.schedule_b.save()
+
+        rows = [
+            row.split(FS_STR)
+            for row in compose_dot_fec(self.f3.id).split(CRLF_STR)
+            if row
+        ]
+        refund_row = next(row for row in rows if row[2] == refund.transaction_id)
+        void_row = next(row for row in rows if row[2] == refund_void.transaction_id)
+
+        self.assertEqual(refund_row[0], "SB20A")
+        self.assertEqual(refund_row[5], "ORG")
+        self.assertEqual(refund_row[6], "Test Unregistered Org")
+        self.assertEqual(refund_row[12], "100 Org Way")
+        self.assertEqual(refund_row[13], "Suite 5")
+        self.assertEqual(refund_row[14], "Washington")
+        self.assertEqual(refund_row[15], "DC")
+        self.assertEqual(refund_row[16], "20001")
+        self.assertEqual(refund_row[17], "O2026")
+        self.assertEqual(refund_row[18], "Special Runoff")
+        self.assertEqual(refund_row[19], "20240205")
+        self.assertEqual(refund_row[20], "50.00")
+        self.assertEqual(refund_row[22], "")
+        self.assertEqual(refund_row[23], "001")
+
+        self.assertEqual(void_row[0], "SB20A")
+        self.assertEqual(void_row[5], "ORG")
+        self.assertEqual(void_row[6], "Test Unregistered Org")
+        self.assertEqual(void_row[17], "P2026")
+        self.assertEqual(void_row[18], "")
+        self.assertEqual(void_row[19], "20240206")
+        self.assertEqual(void_row[20], "-50.00")
+        self.assertEqual(void_row[22], "Void")
+
+    def test_form3x_unregistered_org_refund_and_void_dot_fec_serialization(self):
+        org = create_test_organization_contact(
+            "F3X Unregistered Org",
+            self.committee.id,
+            {
+                "street_1": "200 F3X Ave",
+                "city": "Arlington",
+                "state": "VA",
+                "zip": "22201",
+            },
+        )
+        refund = create_schedule_b(
+            "REFUND_RECEIPT_FROM_UNREGISTERED_ORGANIZATION",
+            self.committee,
+            org,
+            "2024-01-10",
+            "75.00",
+            "GENERAL",
+            report=self.f3x,
+        )
+        refund_void = create_schedule_b(
+            "REFUND_RECEIPT_FROM_UNREGISTERED_ORGANIZATION_VOID",
+            self.committee,
+            org,
+            "2024-01-11",
+            "-75.00",
+            "GENERAL",
+            report=self.f3x,
+        )
+        refund_void.schedule_b.expenditure_purpose_descrip = "Void"
+        refund_void.schedule_b.save()
+
+        rows = [
+            row.split(FS_STR)
+            for row in compose_dot_fec(self.f3x.id).split(CRLF_STR)
+            if row
+        ]
+        refund_row = next(row for row in rows if row[2] == refund.transaction_id)
+        void_row = next(row for row in rows if row[2] == refund_void.transaction_id)
+
+        self.assertEqual(refund_row[0], "SB28A")
+        self.assertEqual(refund_row[5], "ORG")
+        self.assertEqual(refund_row[6], "F3X Unregistered Org")
+        self.assertEqual(refund_row[17], "")
+        self.assertEqual(refund_row[18], "")
+        self.assertEqual(refund_row[19], "20240110")
+        self.assertEqual(refund_row[20], "75.00")
+
+        self.assertEqual(void_row[0], "SB28A")
+        self.assertEqual(void_row[5], "ORG")
+        self.assertEqual(void_row[17], "")
+        self.assertEqual(void_row[18], "")
+        self.assertEqual(void_row[19], "20240111")
+        self.assertEqual(void_row[20], "-75.00")
+        self.assertEqual(void_row[22], "Void")
+
+    def test_form3_tribal_refund_and_void_dot_fec_serialization(self):
+        org = create_test_organization_contact(
+            "Test Tribal Nation",
+            self.committee.id,
+            {
+                "street_1": "100 Tribal Way",
+                "street_2": "Suite 5",
+                "city": "Washington",
+                "state": "DC",
+                "zip": "20001",
+            },
+        )
+        refund = create_schedule_b(
+            "REFUND_TRIBAL_CONTRIBUTION",
+            self.committee,
+            org,
+            "2024-02-05",
+            "50.00",
+            "GENERAL",
+            report=self.f3,
+        )
+        refund.schedule_b.election_code = "O2026"
+        refund.schedule_b.election_other_description = "Special Runoff"
+        refund.schedule_b.category_code = "001"
+        refund.schedule_b.save()
+
+        refund_void = create_schedule_b(
+            "REFUND_TRIBAL_CONTRIBUTION_VOID",
+            self.committee,
+            org,
+            "2024-02-06",
+            "-50.00",
+            "GENERAL",
+            report=self.f3,
+        )
+        refund_void.schedule_b.election_code = "P2026"
+        refund_void.schedule_b.expenditure_purpose_descrip = "Void"
+        refund_void.schedule_b.save()
+
+        rows = [
+            row.split(FS_STR)
+            for row in compose_dot_fec(self.f3.id).split(CRLF_STR)
+            if row
+        ]
+        refund_row = next(row for row in rows if row[2] == refund.transaction_id)
+        void_row = next(row for row in rows if row[2] == refund_void.transaction_id)
+
+        self.assertEqual(refund_row[0], "SB20A")
+        self.assertEqual(refund_row[5], "ORG")
+        self.assertEqual(refund_row[6], "Test Tribal Nation")
+        self.assertEqual(refund_row[12], "100 Tribal Way")
+        self.assertEqual(refund_row[13], "Suite 5")
+        self.assertEqual(refund_row[14], "Washington")
+        self.assertEqual(refund_row[15], "DC")
+        self.assertEqual(refund_row[16], "20001")
+        self.assertEqual(refund_row[17], "O2026")
+        self.assertEqual(refund_row[18], "Special Runoff")
+        self.assertEqual(refund_row[19], "20240205")
+        self.assertEqual(refund_row[20], "50.00")
+        self.assertEqual(refund_row[22], "")
+        self.assertEqual(refund_row[23], "001")
+
+        self.assertEqual(void_row[0], "SB20A")
+        self.assertEqual(void_row[5], "ORG")
+        self.assertEqual(void_row[6], "Test Tribal Nation")
+        self.assertEqual(void_row[17], "P2026")
+        self.assertEqual(void_row[18], "")
+        self.assertEqual(void_row[19], "20240206")
+        self.assertEqual(void_row[20], "-50.00")
+        self.assertEqual(void_row[22], "Void")
+
+    def test_form3x_tribal_refund_and_void_dot_fec_serialization(self):
+        org = create_test_organization_contact(
+            "F3X Tribal Nation",
+            self.committee.id,
+            {
+                "street_1": "200 F3X Tribal Ave",
+                "city": "Arlington",
+                "state": "VA",
+                "zip": "22201",
+            },
+        )
+        refund = create_schedule_b(
+            "REFUND_TRIBAL_CONTRIBUTION",
+            self.committee,
+            org,
+            "2024-01-10",
+            "75.00",
+            "GENERAL",
+            report=self.f3x,
+        )
+        refund_void = create_schedule_b(
+            "REFUND_TRIBAL_CONTRIBUTION_VOID",
+            self.committee,
+            org,
+            "2024-01-11",
+            "-75.00",
+            "GENERAL",
+            report=self.f3x,
+        )
+        refund_void.schedule_b.expenditure_purpose_descrip = "Void"
+        refund_void.schedule_b.save()
+
+        rows = [
+            row.split(FS_STR)
+            for row in compose_dot_fec(self.f3x.id).split(CRLF_STR)
+            if row
+        ]
+        refund_row = next(row for row in rows if row[2] == refund.transaction_id)
+        void_row = next(row for row in rows if row[2] == refund_void.transaction_id)
+
+        self.assertEqual(refund_row[0], "SB28A")
+        self.assertEqual(refund_row[5], "ORG")
+        self.assertEqual(refund_row[6], "F3X Tribal Nation")
+        self.assertEqual(refund_row[17], "")
+        self.assertEqual(refund_row[18], "")
+        self.assertEqual(refund_row[19], "20240110")
+        self.assertEqual(refund_row[20], "75.00")
+
+        self.assertEqual(void_row[0], "SB28A")
+        self.assertEqual(void_row[5], "ORG")
+        self.assertEqual(void_row[17], "")
+        self.assertEqual(void_row[18], "")
+        self.assertEqual(void_row[19], "20240111")
+        self.assertEqual(void_row[20], "-75.00")
+        self.assertEqual(void_row[22], "Void")
 
     @patch("fecfiler.web_services.dot_fec.dot_fec_composer.FEC_FORMAT_VERSION", None)
     def test_missing_fec_format_version_raises_error(self):
