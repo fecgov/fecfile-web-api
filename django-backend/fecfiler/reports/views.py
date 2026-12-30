@@ -29,6 +29,8 @@ version_labels = {
     "F3XN": "Original",
     "F3XA": "Amendment",
     "F3XT": "Termination",
+    "F6N": "Original",
+    "F6A": "Amendment",
     "F24N": "Original",
     "F24A": "Amendment",
     "F1MN": "Original",
@@ -45,15 +47,18 @@ form_type_ordering = {
     "F3XN": 20,
     "F3XA": 20,
     "F3XT": 20,
-    "F24N": 30,
-    "F24A": 30,
-    "F99": 40,
+    "F6N": 30,
+    "F6A": 30,
+    "F24N": 40,
+    "F24A": 40,
+    "F99": 50,
 }
 
 
 class ReportListPagination(pagination.PageNumberPagination):
     page_size = 10
     page_size_query_param = "page_size"
+    max_page_size = 100
 
 
 class ReportViewSet(CommitteeOwnedViewMixin, ModelViewSet):
@@ -133,6 +138,8 @@ class ReportViewSet(CommitteeOwnedViewMixin, ModelViewSet):
                 queryset = queryset.filter(form_3__isnull=True)
             if "f3x" not in report_type_list:
                 queryset = queryset.filter(form_3x__isnull=True)
+            if "f6" not in report_type_list:
+                queryset = queryset.filter(form_6__isnull=True)
             if "f24" not in report_type_list:
                 queryset = queryset.filter(form_24__isnull=True)
             if "f99" not in report_type_list:
@@ -185,9 +192,9 @@ class ReportViewSet(CommitteeOwnedViewMixin, ModelViewSet):
             Q(form_3__isnull=False) | Q(form_3x__isnull=False),
         )
 
-        exclude_id = request.query_params.get("exclude_id")
-        if exclude_id:
-            queryset = queryset.exclude(id=exclude_id)
+        exclude_ids = request.query_params.get("exclude_ids")
+        if exclude_ids:
+            queryset = queryset.exclude(id__in=exclude_ids.split(","))
 
         overlapping_reports = list(
             queryset.filter(
@@ -203,14 +210,12 @@ class ReportViewSet(CommitteeOwnedViewMixin, ModelViewSet):
         )
 
         start_date_failed = any(
-            report["coverage_from_date"] <= start_date
-            <= report["coverage_through_date"]
+            report["coverage_from_date"] <= start_date <= report["coverage_through_date"]
             for report in overlapping_reports
         )
 
         end_date_failed = any(
-            report["coverage_from_date"] <= end_date
-            <= report["coverage_through_date"]
+            report["coverage_from_date"] <= end_date <= report["coverage_through_date"]
             for report in overlapping_reports
         )
 

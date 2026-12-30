@@ -1,6 +1,6 @@
 import github3
 import structlog
-from fecfiler.settings import FECFILE_GITHUB_TOKEN, MOCK_EFO_FILING
+from django.conf import settings
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -41,8 +41,8 @@ class FeedbackViewSet(viewsets.ViewSet):
                 serializer.validated_data["location"],
                 request.META["HTTP_USER_AGENT"],
             )
-            if not MOCK_EFO_FILING:
-                client = github3.login(token=FECFILE_GITHUB_TOKEN)
+            if not settings.DISABLE_FEEDBACK_ISSUES:
+                client = github3.login(token=settings.FECFILE_GITHUB_TOKEN)
                 client.repository("fecgov", "fecfile-feedback").create_issue(
                     escape(title), body=escape(body)
                 )
