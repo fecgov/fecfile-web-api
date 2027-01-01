@@ -9,6 +9,7 @@ import structlog
 from fecfiler.shared.utilities import query_fec_api_single
 from django.contrib.sessions.models import Session
 from django.utils import timezone
+from fecfiler.contacts.shared_models import CandidateOffice
 
 logger = structlog.getLogger(__name__)
 
@@ -353,7 +354,11 @@ def get_raw_committee_data(committee_id):
         committee_data["isPAC"] = True
 
         # Committee type label
-        committee_data["committee_type_label"] = "Non-qualified"
+        committee_data["committee_type_label"] = get_prod_committee_type_label(
+            committee_id,
+            committee_data.get("committee_type"),
+            committee_data.get("candidate_office"),
+        )
         # Qualified
         committee_data["qualified"] = False
 
@@ -419,9 +424,12 @@ def get_test_committee_data(committee_id):
         committee_data["isPAC"] = not committee_data["isPTY"]
 
         # Committee type label
-        committee_data["committee_type_label"] = (
-            f'{"Party" if committee_data["isPTY"] else "PAC"} - Qualified - Unauthorized'
+        committee_data["committee_type_label"] = get_test_committee_type_label(
+            committee_id,
+            committee_data.get("committee_type"),
+            committee_data.get("candidate_office"),
         )
+
         # Qualified
         committee_data["qualified"] = True
 
@@ -438,6 +446,58 @@ def get_test_committee_data(committee_id):
 
 def is_test_efo_pty(committee_data):
     return committee_data.get("committee_type") == "D"
+
+
+def get_test_committee_type_label(committee_id, committee_type, candidate_office):
+    office_sought = get_committee_office_sought(committee_id, candidate_office)
+    match committee_type:
+        case "A":
+            return f"{office_sought} - PRINCIPAL CAMPAIGN COMMITTEE"
+        case "B":
+            return f"{office_sought} - AUTHORIZED"
+        case "D":
+            return "PARTY - QUALIFIED - UNAUTHORIZED"
+        case _:
+            return "PAC - QUALIFIED - UNAUTHORIZED"
+
+
+def get_prod_committee_type_label(committee_id, committee_type, candidate_office):
+    office_sought = get_committee_office_sought(committee_id, candidate_office)
+    match committee_type:
+        case "A":
+            return f"{office_sought} - PRINCIPAL CAMPAIGN COMMITTEE"
+        case "B":
+            return f"{office_sought} - AUTHORIZED"
+        case "C":
+            return "SINGLE CANDIDATE INDEPENDENT EXPENDITURE - UNAUTHORIZED"
+        case "D":
+            return "PARTY - NONQUALIFIED - UNAUTHORIZED"
+        case "E" | "F":
+            return "PAC - NONQUALIFIED - UNAUTHORIZED"
+        case "G":
+            return "SUPER PAC - NONQUALIFIED - UNAUTHORIZED"
+        case "H":
+            return "HYBRID PAC - NONQUALIFIED - UNAUTHORIZED"
+        case "I":
+            return f"{office_sought} - JOINT FUNDRAISING COMMITTEE"
+        case "J":
+            return "PAC - NONQUALIFIED - JOINT FUNDRAISING COMMITTEE"
+    logger.error(f"Failed to map committee_type {committee_type} \
+            to label in committee header for committee_id {committee_id}.")
+    return "NOT YET AVAILABLE"
+
+
+def get_committee_office_sought(committee_id, candidate_office):
+    match candidate_office:
+        case CandidateOffice.HOUSE:
+            return "HOUSE"
+        case CandidateOffice.SENATE:
+            return "SENATE"
+        case CandidateOffice.PRESIDENTIAL:
+            return "PRESIDENTIAL"
+    logger.error(f"Failed to map candidate_office {candidate_office} \
+         to office sought in committee header for committee_id {committee_id}.")
+    return ""
 
 
 """

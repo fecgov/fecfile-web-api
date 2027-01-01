@@ -246,7 +246,7 @@ class CommitteeAccountsUtilsTest(TestCase):
 
             self.assertEqual(
                 committee_account_data.get("committee_type_label"),
-                "PAC - Qualified - Unauthorized",
+                "HOUSE - PRINCIPAL CAMPAIGN COMMITTEE",
             )
             self.assertEqual(committee_account_data.get("isPAC"), True)
             self.assertEqual(committee_account_data.get("isPTY"), False)
@@ -282,7 +282,7 @@ class CommitteeAccountsUtilsTest(TestCase):
 
             self.assertEqual(
                 committee_account_data.get("committee_type_label"),
-                "Party - Qualified - Unauthorized",
+                "PARTY - QUALIFIED - UNAUTHORIZED",
             )
             self.assertEqual(committee_account_data.get("isPAC"), False)
             self.assertEqual(committee_account_data.get("isPTY"), True)
@@ -293,6 +293,60 @@ class CommitteeAccountsUtilsTest(TestCase):
                 committee_account_data.get("treasurer_name_1"), "Treasurer First"
             )
             self.assertEqual(committee_account_data.get("street_1"), "Committee Street 1")
+
+    def test_committee_account_data_headers_from_test(self):  # noqa N802
+        with (
+            patch("fecfiler.shared.utilities.requests") as mock_requests,
+            patch("fecfiler.committee_accounts.utils.accounts.settings") as settings,
+        ):
+            settings.FLAG__COMMITTEE_DATA_SOURCE = "TEST"
+            test_efo_committee_data = {
+                "committee_id": "C12345678",
+                "email": "test@test.com",
+                "committee_type": "A",
+                "candidate_office": "H",
+                "treasurer_first_name": "Treasurer First",
+                "committee_str1": "Committee Street 1",
+                "committee_name": "Committee Name",
+            }
+            from itertools import cycle
+
+            mock_requests.get.side_effect = cycle(
+                [self.mock_response(200, test_efo_committee_data)]
+            )
+
+            # committee_type A
+            test_efo_committee_data["committee_type"] = "A"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "HOUSE - PRINCIPAL CAMPAIGN COMMITTEE",
+            )
+
+            # committee_type B
+            test_efo_committee_data["committee_type"] = "B"
+            test_efo_committee_data["candidate_office"] = "S"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "SENATE - AUTHORIZED",
+            )
+
+            # committee_type C (else)
+            test_efo_committee_data["committee_type"] = "C"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "PAC - QUALIFIED - UNAUTHORIZED",
+            )
+
+            # committee_type D
+            test_efo_committee_data["committee_type"] = "D"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "PARTY - QUALIFIED - UNAUTHORIZED",
+            )
 
     def test_get_committee_account_data_from_production_processed(self):
         with (
@@ -410,13 +464,127 @@ class CommitteeAccountsUtilsTest(TestCase):
             committee_account_data = get_committee_account_data("C12345678")
             self.assertEqual(
                 committee_account_data.get("committee_type_label"),
-                "Non-qualified",
+                "PARTY - NONQUALIFIED - UNAUTHORIZED",
             )
             self.assertEqual(committee_account_data.get("isPAC"), True)
             self.assertEqual(committee_account_data.get("isPTY"), True)
             self.assertEqual(committee_account_data.get("qualified"), False)
             self.assertEqual(
                 committee_account_data.get("candidate_state"), test_election_state
+            )
+
+    def test_committee_account_data_headers_from_production_raw(self):  # noqa N802
+        with (
+            patch("fecfiler.shared.utilities.requests") as mock_requests,
+            patch("fecfiler.committee_accounts.utils.accounts.settings") as settings,
+        ):
+            settings.FLAG__COMMITTEE_DATA_SOURCE = "PRODUCTION"
+            prod_efo_committee_data = {
+                "committee_id": "C12345678",
+                "email": "test@test.com",
+                "committee_type": "A",
+                "candidate_office": "H",
+                "treasurer_first_name": "Treasurer First",
+                "committee_str1": "Committee Street 1",
+                "committee_name": "Committee Name",
+            }
+            from itertools import cycle
+
+            mock_requests.get.side_effect = cycle(
+                [
+                    self.mock_response(200, None),
+                    self.mock_response(200, prod_efo_committee_data),
+                ]
+            )
+
+            # committee_type A
+            prod_efo_committee_data["committee_type"] = "A"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "HOUSE - PRINCIPAL CAMPAIGN COMMITTEE",
+            )
+
+            # committee_type B
+            prod_efo_committee_data["committee_type"] = "B"
+            prod_efo_committee_data["candidate_office"] = "S"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "SENATE - AUTHORIZED",
+            )
+
+            # committee_type C
+            prod_efo_committee_data["committee_type"] = "C"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "SINGLE CANDIDATE INDEPENDENT EXPENDITURE - UNAUTHORIZED",
+            )
+
+            # committee_type D
+            prod_efo_committee_data["committee_type"] = "D"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "PARTY - NONQUALIFIED - UNAUTHORIZED",
+            )
+
+            # committee_type E
+            prod_efo_committee_data["committee_type"] = "E"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "PAC - NONQUALIFIED - UNAUTHORIZED",
+            )
+
+            # committee_type F
+            prod_efo_committee_data["committee_type"] = "F"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "PAC - NONQUALIFIED - UNAUTHORIZED",
+            )
+
+            # committee_type G
+            prod_efo_committee_data["committee_type"] = "G"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "SUPER PAC - NONQUALIFIED - UNAUTHORIZED",
+            )
+
+            # committee_type H
+            prod_efo_committee_data["committee_type"] = "H"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "HYBRID PAC - NONQUALIFIED - UNAUTHORIZED",
+            )
+
+            # committee_type I
+            prod_efo_committee_data["committee_type"] = "I"
+            prod_efo_committee_data["candidate_office"] = "P"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "PRESIDENTIAL - JOINT FUNDRAISING COMMITTEE",
+            )
+
+            # committee_type J
+            prod_efo_committee_data["committee_type"] = "J"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "PAC - NONQUALIFIED - JOINT FUNDRAISING COMMITTEE",
+            )
+
+            # committee_type L
+            prod_efo_committee_data["committee_type"] = "L"
+            committee_account_data = get_committee_account_data("C12345678")
+            self.assertEqual(
+                committee_account_data.get("committee_type_label"),
+                "NOT YET AVAILABLE",
             )
 
     def test_get_eligible_report_types_raw(self):
